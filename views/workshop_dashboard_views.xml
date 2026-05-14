@@ -46,7 +46,7 @@
                     <separator/>
                     <filter string="Entregadas" name="delivered" domain="[('state','=','delivered')]"/>
                     <filter string="En progreso" name="active"
-                            domain="[('state','in',['diagnosis','waiting_parts','in_progress'])]"/>
+                            domain="[('state','in',['diagnosis','presupuesto','waiting_parts','in_progress'])]"/>
                     <filter string="Terminadas (sin entregar)" name="done" domain="[('state','=','done')]"/>
                     <separator/>
                     <filter string="Con factura" name="invoiced" domain="[('x_invoice_id','!=',False)]"/>

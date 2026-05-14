@@ -41,12 +41,14 @@ class WorkshopRepair(models.Model):
     x_entry_date = fields.Date(string="Fecha de entrada")
     x_expected_delivery_date = fields.Date(string="Fecha de entrega prevista")
     x_delivery_date = fields.Date(string="Fecha de entrega")
-    x_mileage_in = fields.Integer(string="Kilometraje de entrada")
+    x_mileage_in = fields.Integer(string="Km. de entrada")
+    x_mileage_out = fields.Integer(string="Km. de salida")
 
     state = fields.Selection(
         [
             ("draft", "Borrador"),
             ("diagnosis", "Diagnóstico"),
+            ("presupuesto", "Presupuesto"),
             ("waiting_parts", "Esperando piezas"),
             ("in_progress", "En reparación"),
             ("done", "Terminada"),
@@ -122,6 +124,15 @@ class WorkshopRepair(models.Model):
             if rec.x_mileage_in < 0:
                 raise ValidationError("El kilometraje de entrada no puede ser negativo.")
 
+    @api.constrains('x_mileage_out', 'x_mileage_in')
+    def _check_mileage_out(self):
+        for rec in self:
+            if rec.x_mileage_out and rec.x_mileage_in:
+                if rec.x_mileage_out < rec.x_mileage_in:
+                    raise ValidationError(
+                        "El kilometraje de salida no puede ser menor que el de entrada."
+                    )
+
     @api.constrains('x_entry_date', 'x_expected_delivery_date')
     def _check_repair_dates(self):
         for rec in self:
@@ -133,14 +144,38 @@ class WorkshopRepair(models.Model):
 
     # botones para ir cambiando el estado de la reparacion de forma profesional
     def action_draft(self):
-        # volvemos a borrador y lo ponemos en el chatter
         self.message_post(body="🔄 Estado cambiado a <b>Borrador</b>")
         self.write({'state': 'draft'})
 
     def action_diagnosis(self):
-        # empezamos a mirar que le pasa al coche
         self.message_post(body="🔍 Iniciando <b>Diagnóstico</b> del vehículo")
         self.write({'state': 'diagnosis'})
+
+    def action_presupuesto(self):
+        self.message_post(body="📋 <b>Presupuesto enviado al cliente</b> para aprobación.")
+        self.write({'state': 'presupuesto'})
+
+    def action_approve_presupuesto(self):
+        # Al aprobar el presupuesto, notificar al cliente si tiene email
+        for rec in self:
+            rec.message_post(body="✅ <b>Presupuesto aprobado.</b> Se inicia la reparación.")
+            if rec.x_partner_id.email:
+                rec.message_post(
+                    body=_(
+                        "Estimado/a <b>%s</b>,<br/><br/>"
+                        "Le confirmamos que el presupuesto para la reparación de su vehículo "
+                        "<b>%s %s</b> (matrícula <b>%s</b>) ha sido aprobado y comenzamos los trabajos."
+                    ) % (
+                        rec.x_partner_id.name,
+                        rec.x_vehicle_id.x_brand_id.name,
+                        rec.x_vehicle_id.x_model_id.name,
+                        rec.x_vehicle_id.x_license_plate,
+                    ),
+                    partner_ids=[rec.x_partner_id.id],
+                    message_type='email',
+                    subtype_xmlid='mail.mt_comment',
+                )
+        self.write({'state': 'in_progress'})
 
     def action_waiting_parts(self):
         # si no tenemos las piezas, lo dejamos en espera
@@ -148,33 +183,52 @@ class WorkshopRepair(models.Model):
         self.write({'state': 'waiting_parts'})
 
     def action_in_progress(self):
-        # el mecanico ya se ha puesto manos a la obra
         self.message_post(body="🛠️ Reparación iniciada y <b>En Progreso</b>")
         self.write({'state': 'in_progress'})
+        self._warn_low_stock()
 
     def action_done(self):
-        # cuando termina el trabajo, avisamos y cerramos la cita si venia de una
-        self.message_post(body="✅ Reparación <b>Finalizada</b>. Pendiente de entrega.")
         self.write({'state': 'done'})
-        # Al finalizar, marcamos la cita como realizada si existe
         for record in self:
+            record.message_post(body="✅ Reparación <b>Finalizada</b>. Pendiente de entrega.")
             if record.x_appointment_id:
                 record.x_appointment_id.action_done()
+            # Notificar al cliente que el vehículo está listo
+            if record.x_partner_id.email:
+                record.message_post(
+                    body=_(
+                        "Estimado/a <b>%s</b>,<br/><br/>"
+                        "Le informamos de que su vehículo <b>%s %s</b> "
+                        "(matrícula <b>%s</b>) ya está listo para recoger en nuestro taller.<br/><br/>"
+                        "Puede pasar a recogerlo en horario de apertura. "
+                        "Recuerde que pasados 3 días pueden aplicarse gastos de custodia."
+                    ) % (
+                        record.x_partner_id.name,
+                        record.x_vehicle_id.x_brand_id.name,
+                        record.x_vehicle_id.x_model_id.name,
+                        record.x_vehicle_id.x_license_plate,
+                    ),
+                    partner_ids=[record.x_partner_id.id],
+                    message_type='email',
+                    subtype_xmlid='mail.mt_comment',
+                )
 
     def action_delivered(self):
-        # antes de entregar, odoo obliga a que haya factura (regla de negocio)
         for record in self:
             if not record.x_invoice_id:
-                raise UserError(_("Debe crear una factura obligatoriamente antes de marcar la reparación como entregada."))
-            
-            # anotamos la entrega y la fecha de hoy
-            record.message_post(body="🚗 Vehículo <b>Entregado</b> al cliente.")
+                raise UserError(_("Debe crear una factura antes de entregar el vehículo."))
+
+            km_salida = record.x_mileage_out or record.x_mileage_in
             record.write({
                 'state': 'delivered',
-                'x_delivery_date': fields.Date.today()
+                'x_delivery_date': fields.Date.today(),
             })
-            
-            # esto mete la reparacion en el historial del coche solo para que no haya que hacerlo a mano
+            record.message_post(body="🚗 Vehículo <b>Entregado</b> al cliente.")
+
+            # Actualizar kilometraje del vehículo con los km de salida
+            if km_salida and km_salida > record.x_vehicle_id.x_mileage:
+                record.x_vehicle_id.write({'x_mileage': km_salida})
+
             history_exists = self.env['workshop.vehicle.history'].search_count([
                 ('x_repair_id', '=', record.id)
             ])
@@ -183,7 +237,7 @@ class WorkshopRepair(models.Model):
                     'x_vehicle_id': record.x_vehicle_id.id,
                     'x_repair_id': record.id,
                     'date': fields.Date.today(),
-                    'x_mileage': record.x_mileage_in,
+                    'x_mileage': km_salida,
                     'x_event_type': 'repair' if record.x_category != 'general' else 'maintenance',
                     'description': f"Reparación finalizada: {record.x_note or 'Sin observaciones'}",
                 })
@@ -224,7 +278,6 @@ class WorkshopRepair(models.Model):
         
         return self.action_view_invoice()
 
-    # esto es para el boton inteligente (smart button) que abre la factura creada
     def action_view_invoice(self):
         self.ensure_one()
         if not self.x_invoice_id:
@@ -236,6 +289,70 @@ class WorkshopRepair(models.Model):
             'view_mode': 'form',
             'res_id': self.x_invoice_id.id,
         }
+
+    def action_send_receipt(self):
+        """Genera el PDF del resguardo y lo envía por email al cliente."""
+        self.ensure_one()
+        if not self.x_partner_id.email:
+            raise UserError(_("El cliente no tiene dirección de email registrada."))
+        import base64
+        report = self.env.ref('taller_management.action_report_workshop_repair')
+        pdf_content, _ = report._render_qweb_pdf([self.id])
+        attachment = self.env['ir.attachment'].create({
+            'name': f'Resguardo_{self.name}.pdf',
+            'type': 'binary',
+            'datas': base64.b64encode(pdf_content),
+            'res_model': self._name,
+            'res_id': self.id,
+            'mimetype': 'application/pdf',
+        })
+        self.message_post(
+            body=_(
+                "Estimado/a <b>%s</b>,<br/><br/>"
+                "Le adjuntamos el resguardo de entrada de su vehículo "
+                "<b>%s %s</b> (matrícula <b>%s</b>).<br/><br/>"
+                "Quedamos a su disposición para cualquier consulta."
+            ) % (
+                self.x_partner_id.name,
+                self.x_vehicle_id.x_brand_id.name,
+                self.x_vehicle_id.x_model_id.name,
+                self.x_vehicle_id.x_license_plate,
+            ),
+            partner_ids=[self.x_partner_id.id],
+            attachment_ids=[attachment.id],
+            message_type='email',
+            subtype_xmlid='mail.mt_comment',
+        )
+        return {'type': 'ir.actions.client', 'tag': 'display_notification',
+                'params': {'title': _('Resguardo enviado'), 'type': 'success',
+                           'message': _(f'Email enviado a {self.x_partner_id.email}')}}
+
+    def _warn_low_stock(self):
+        """Avisa en el chatter si algún recambio tiene stock bajo o insuficiente."""
+        if 'stock.quant' not in self.env:
+            return
+        for record in self:
+            warnings = []
+            for line in record.x_line_ids.filtered(
+                lambda l: l.x_line_type == 'part' and l.x_product_id
+            ):
+                p = line.x_product_id
+                if p.type in ('product', 'consu'):
+                    available = p.qty_available
+                    if available < line.x_quantity:
+                        warnings.append(
+                            f"• <b>{p.name}</b>: necesario {line.x_quantity:.0f}, "
+                            f"disponible {available:.0f}"
+                        )
+            if warnings:
+                record.message_post(
+                    body=_(
+                        "⚠️ <b>Aviso de stock:</b> Los siguientes recambios tienen "
+                        "existencias insuficientes:<br/>"
+                    ) + "<br/>".join(warnings),
+                    message_type='comment',
+                    subtype_xmlid='mail.mt_note',
+                )
 
     @staticmethod
     def _make_vehicle_image(plate, brand, model_name, year, color_str):

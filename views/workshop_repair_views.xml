@@ -23,37 +23,46 @@
             <field name="arch" type="xml">
                 <form>
                     <header>
-                        <!-- estados de la reparacion -->
                         <field name="state" widget="statusbar"
-                               statusbar_visible="draft,diagnosis,waiting_parts,in_progress,done,delivered"/>
+                               statusbar_visible="draft,diagnosis,presupuesto,in_progress,done,delivered"/>
 
-                        <!-- boton para imprimir -->
-                        <button name="%(taller_management.action_report_workshop_repair)d" type="action" 
-                                string="Imprimir Resguardo" class="btn-secondary" icon="fa-print"/>
+                        <!-- Acciones secundarias -->
+                        <button name="%(taller_management.action_report_workshop_repair)d" type="action"
+                                string="Imprimir" class="btn-secondary" icon="fa-print"
+                                invisible="state == 'draft'"/>
+                        <button name="action_send_receipt" type="object"
+                                string="Enviar Resguardo" class="btn-secondary" icon="fa-envelope"
+                                invisible="state == 'draft'"/>
 
-                        <!-- botones para hacer la factura -->
+                        <!-- Factura -->
                         <button name="action_create_invoice" type="object" string="Crear Factura"
                                 class="btn-primary" invisible="state != 'done' or x_invoice_id"/>
 
-                        <!-- botones para cambiar de estado -->
-                        <button name="action_diagnosis"   type="object" string="Iniciar Diagnóstico"
+                        <!-- Flujo principal -->
+                        <button name="action_diagnosis" type="object" string="Iniciar Diagnóstico"
                                 class="oe_highlight" invisible="state != 'draft'"/>
-                        <button name="action_waiting_parts" type="object" string="Esperar Piezas"
+
+                        <button name="action_presupuesto" type="object" string="Enviar Presupuesto"
                                 class="oe_highlight" invisible="state != 'diagnosis'"/>
+                        <button name="action_approve_presupuesto" type="object" string="Presupuesto Aprobado"
+                                class="oe_highlight" invisible="state != 'presupuesto'"/>
+
+                        <button name="action_waiting_parts" type="object" string="Esperar Piezas"
+                                class="oe_highlight"
+                                invisible="state not in ('presupuesto', 'diagnosis')"/>
                         <button name="action_in_progress" type="object" string="Iniciar Reparación"
                                 class="oe_highlight"
-                                invisible="state not in ('diagnosis', 'waiting_parts')"/>
-                        <button name="action_done"        type="object" string="Marcar como Terminada"
+                                invisible="state not in ('presupuesto', 'waiting_parts')"/>
+                        <button name="action_done" type="object" string="Marcar como Terminada"
                                 class="oe_highlight" invisible="state != 'in_progress'"/>
-                        <button name="action_delivered"   type="object" string="Entregar Vehículo"
+                        <button name="action_delivered" type="object" string="Entregar Vehículo"
                                 class="oe_highlight" invisible="state != 'done'"/>
 
-                        <!-- botones para cancelar o volver a empezar -->
-                        <button name="action_draft"       type="object" string="Volver a Borrador"
-                                invisible="state not in ('diagnosis', 'waiting_parts', 'cancelled')"/>
-                        <button name="action_cancelled"   type="object" string="Cancelar"
+                        <!-- Cancelar / Borrador -->
+                        <button name="action_draft" type="object" string="Volver a Borrador"
+                                invisible="state not in ('diagnosis', 'presupuesto', 'waiting_parts', 'cancelled')"/>
+                        <button name="action_cancelled" type="object" string="Cancelar"
                                 invisible="state in ('done', 'delivered', 'cancelled')"/>
-
                     </header>
                     <sheet>
                         <div class="oe_button_box" name="button_box">
@@ -82,7 +91,9 @@
                                 <field name="x_mechanic_id" placeholder="Asignar mecánico responsable…" options="{'no_open': True}"/>
                                 <field name="x_category"/>
                                 <field name="x_entry_date"/>
-                                <field name="x_mileage_in" string="Km. de entrada"/>
+                                <field name="x_mileage_in"/>
+                                <field name="x_mileage_out"
+                                       invisible="state not in ('in_progress','done','delivered')"/>
                             </group>
                         </group>
 
@@ -197,7 +208,7 @@
                     <field name="x_vehicle_id"/>
                     <field name="x_mechanic_id"/>
                     <filter string="En Progreso" name="in_progress"
-                            domain="[('state','in',['diagnosis','waiting_parts','in_progress'])]"/>
+                            domain="[('state','in',['diagnosis','presupuesto','waiting_parts','in_progress'])]"/>
                     <filter string="Terminadas" name="done"
                             domain="[('state','in',['done','delivered'])]"/>
                     <filter string="Sin factura" name="no_invoice"
