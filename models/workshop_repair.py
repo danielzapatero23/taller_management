@@ -1,5 +1,5 @@
 from odoo import models, fields, api, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class WorkshopRepair(models.Model):
@@ -88,6 +88,16 @@ class WorkshopRepair(models.Model):
         compute="_compute_total_amount",
         store=True,
     )
+    x_labor_total = fields.Float(
+        string="Subtotal Mano de Obra",
+        compute="_compute_total_amount",
+        store=True,
+    )
+    x_parts_total = fields.Float(
+        string="Subtotal Recambios",
+        compute="_compute_total_amount",
+        store=True,
+    )
     x_invoice_id = fields.Many2one("account.move", string="Factura")
     x_note = fields.Text(string="Observaciones")
 
@@ -99,11 +109,27 @@ class WorkshopRepair(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code('workshop.repair') or 'REP-NEW'
         return super().create(vals_list)
 
-    # esto suma todas las lineas de recambios y de horas para calcular el total
-    @api.depends('x_line_ids.x_subtotal')
+    @api.depends('x_line_ids.x_subtotal', 'x_line_ids.x_line_type')
     def _compute_total_amount(self):
         for record in self:
-            record.x_total_amount = sum(record.x_line_ids.mapped('x_subtotal'))
+            record.x_labor_total = sum(l.x_subtotal for l in record.x_line_ids if l.x_line_type == 'labor')
+            record.x_parts_total = sum(l.x_subtotal for l in record.x_line_ids if l.x_line_type == 'part')
+            record.x_total_amount = record.x_labor_total + record.x_parts_total
+
+    @api.constrains('x_mileage_in')
+    def _check_mileage_in(self):
+        for rec in self:
+            if rec.x_mileage_in < 0:
+                raise ValidationError("El kilometraje de entrada no puede ser negativo.")
+
+    @api.constrains('x_entry_date', 'x_expected_delivery_date')
+    def _check_repair_dates(self):
+        for rec in self:
+            if rec.x_entry_date and rec.x_expected_delivery_date:
+                if rec.x_expected_delivery_date < rec.x_entry_date:
+                    raise ValidationError(
+                        "La fecha de entrega prevista no puede ser anterior a la fecha de entrada."
+                    )
 
     # botones para ir cambiando el estado de la reparacion de forma profesional
     def action_draft(self):
@@ -210,6 +236,52 @@ class WorkshopRepair(models.Model):
             'view_mode': 'form',
             'res_id': self.x_invoice_id.id,
         }
+
+    @staticmethod
+    def _make_vehicle_image(plate, brand, model_name, year, color_str):
+        """Genera una imagen JPG con Pillow que muestra marca/modelo/matrícula/color."""
+        try:
+            from PIL import Image, ImageDraw, ImageFont
+            import io, base64
+            palettes = {
+                'Blanco': ((245, 248, 252), (25,  55, 115), (20,  35,  70)),
+                'Negro':  ((22,  24,  30),  (210, 215, 225), (230, 235, 245)),
+                'Gris':   ((95, 103, 115),  (235, 240, 248), (235, 240, 248)),
+                'Rojo':   ((150, 18,  22),  (255, 220, 210), (255, 230, 225)),
+                'Azul':   ((16,  46, 125),  (175, 210, 255), (200, 225, 255)),
+                'Plata':  ((158, 165, 175), (18,  35,  75),  (12,  25,  60)),
+            }
+            bg, accent, txt = palettes.get(color_str, ((45, 60, 90), (190, 215, 255), (210, 230, 255)))
+            W, H = 640, 400
+            img = Image.new('RGB', (W, H), bg)
+            draw = ImageDraw.Draw(img)
+            draw.rectangle([0, 0, W, 95], fill=accent)
+
+            fp = '/usr/share/fonts/truetype/dejavu/'
+            try:
+                fb = ImageFont.truetype(fp + 'DejaVuSans-Bold.ttf', 62)
+                fm = ImageFont.truetype(fp + 'DejaVuSans-Bold.ttf', 36)
+                fs = ImageFont.truetype(fp + 'DejaVuSans.ttf', 26)
+                fp2 = ImageFont.truetype(fp + 'DejaVuSans-Bold.ttf', 30)
+            except Exception:
+                fb = fm = fs = fp2 = ImageFont.load_default()
+
+            draw.text((W // 2, 47), brand.upper(), font=fb, fill=bg, anchor='mm')
+            draw.text((W // 2, 170), model_name, font=fm, fill=txt, anchor='mm')
+            draw.text((W // 2, 225), str(year), font=fs, fill=txt, anchor='mm')
+            draw.text((W // 2, 278), f'Color: {color_str}', font=fs, fill=txt, anchor='mm')
+
+            px1, px2, py1, py2 = W // 2 - 135, W // 2 + 135, H - 78, H - 28
+            draw.rounded_rectangle([px1, py1, px2, py2], radius=8, fill=(255, 255, 255))
+            draw.rounded_rectangle([px1, py1, px2, py2], radius=8, outline=txt, width=2)
+            draw.text((W // 2, (py1 + py2) // 2), plate.upper(), font=fp2,
+                      fill=(20, 20, 40), anchor='mm')
+
+            buf = io.BytesIO()
+            img.save(buf, format='JPEG', quality=85)
+            return base64.b64encode(buf.getvalue())
+        except Exception:
+            return False
 
     # Regenera todos los datos de demo: limpia lo anterior y crea datos realistas con fotos
     @api.model
@@ -366,7 +438,7 @@ class WorkshopRepair(models.Model):
         for i, (plate, year, marca, modelo, fuel, color, kms, cli_idx) in enumerate(vehiculos_data):
             cache = brand_model_cache.get(marca, {}).get(modelo, (False, False))
             brand_rec, model_rec = cache
-            img = fetch_image(f"https://picsum.photos/seed/coche_{i}/640/480")
+            img = self._make_vehicle_image(plate, marca, modelo, year, color)
             v_vals = {
                 'x_license_plate': plate,
                 'x_brand_id': brand_rec.id if brand_rec else False,

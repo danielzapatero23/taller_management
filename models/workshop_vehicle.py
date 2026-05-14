@@ -1,5 +1,5 @@
 from odoo import models, fields, api
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 class WorkshopVehicle(models.Model):
     _name = "workshop.vehicle"
     _description = "Vehículos"
@@ -66,6 +66,23 @@ class WorkshopVehicle(models.Model):
             'domain': [('x_vehicle_id', '=', self.id)],
             'context': {'default_vehicle_id': self.id, 'default_partner_id': self.x_owner_id.id},
         }
+
+    @api.constrains('x_year')
+    def _check_year(self):
+        for rec in self:
+            if rec.x_year:
+                try:
+                    y = int(rec.x_year)
+                    if y < 1900 or y > 2026:
+                        raise ValidationError("El año del vehículo debe estar entre 1900 y 2026.")
+                except ValueError:
+                    raise ValidationError("El año debe ser un número válido (ej: 2020).")
+
+    @api.constrains('x_mileage')
+    def _check_mileage(self):
+        for rec in self:
+            if rec.x_mileage < 0:
+                raise ValidationError("El kilometraje no puede ser negativo.")
 
     # esto intenta bajar los modelos de internet si no hay ninguno al elegir marca
     @api.onchange('x_brand_id')

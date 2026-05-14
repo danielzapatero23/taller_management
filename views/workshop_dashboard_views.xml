@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data>
-        <!-- graficos para ver lo que facturan los mecanicos -->
         <record id="view_workshop_repair_graph" model="ir.ui.view">
             <field name="name">view.workshop.repair.graph</field>
             <field name="model">workshop.repair</field>
@@ -10,38 +9,76 @@
                     <field name="x_mechanic_id" type="row"/>
                     <field name="state" type="col"/>
                     <field name="x_total_amount" type="measure"/>
+                    <field name="x_labor_total" type="measure"/>
+                    <field name="x_parts_total" type="measure"/>
                 </graph>
             </field>
         </record>
 
-        <!-- tabla de datos para los informes -->
         <record id="view_workshop_repair_pivot" model="ir.ui.view">
             <field name="name">view.workshop.repair.pivot</field>
             <field name="model">workshop.repair</field>
             <field name="arch" type="xml">
-                <pivot string="Análisis Pivot de Reparaciones">
+                <pivot string="Análisis de Reparaciones">
                     <field name="x_entry_date" type="row" interval="month"/>
+                    <field name="x_mechanic_id" type="row"/>
                     <field name="state" type="col"/>
                     <field name="x_total_amount" type="measure"/>
+                    <field name="x_labor_total" type="measure"/>
+                    <field name="x_parts_total" type="measure"/>
                 </pivot>
             </field>
         </record>
 
-        <!-- accion para que se abra el dashboard -->
+        <record id="view_workshop_dashboard_search" model="ir.ui.view">
+            <field name="name">view.workshop.dashboard.search</field>
+            <field name="model">workshop.repair</field>
+            <field name="arch" type="xml">
+                <search string="Filtros del Dashboard">
+                    <field name="x_mechanic_id" string="Mecánico"/>
+                    <field name="x_partner_id" string="Cliente"/>
+                    <field name="x_vehicle_id" string="Vehículo"/>
+
+                    <filter string="Este mes" name="this_month"
+                            domain="[('x_entry_date','&gt;=', (context_today()).strftime('%Y-%m-01'))]"/>
+                    <filter string="Este año" name="this_year"
+                            domain="[('x_entry_date','&gt;=', (context_today()).strftime('%Y-01-01'))]"/>
+                    <separator/>
+                    <filter string="Entregadas" name="delivered" domain="[('state','=','delivered')]"/>
+                    <filter string="En progreso" name="active"
+                            domain="[('state','in',['diagnosis','waiting_parts','in_progress'])]"/>
+                    <filter string="Terminadas (sin entregar)" name="done" domain="[('state','=','done')]"/>
+                    <separator/>
+                    <filter string="Con factura" name="invoiced" domain="[('x_invoice_id','!=',False)]"/>
+                    <filter string="Sin factura" name="not_invoiced" domain="[('x_invoice_id','=',False)]"/>
+                    <separator/>
+                    <group expand="1" string="Agrupar por">
+                        <filter string="Mecánico" name="g_mechanic"
+                                domain="[]" context="{'group_by':'x_mechanic_id'}"/>
+                        <filter string="Estado" name="g_state"
+                                domain="[]" context="{'group_by':'state'}"/>
+                        <filter string="Categoría" name="g_category"
+                                domain="[]" context="{'group_by':'x_category'}"/>
+                        <filter string="Cliente" name="g_partner"
+                                domain="[]" context="{'group_by':'x_partner_id'}"/>
+                        <filter string="Mes de entrada" name="g_month"
+                                domain="[]" context="{'group_by':'x_entry_date:month'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
         <record id="action_workshop_dashboard" model="ir.actions.act_window">
             <field name="name">Dashboard de Reparaciones</field>
             <field name="res_model">workshop.repair</field>
             <field name="view_mode">graph,pivot,kanban,tree</field>
+            <field name="search_view_id" ref="view_workshop_dashboard_search"/>
+            <field name="context">{'search_default_this_year': 1, 'search_default_g_mechanic': 1}</field>
             <field name="help" type="html">
                 <p class="o_view_nocontent_smiling_face">
                     Aún no hay suficientes datos para mostrar métricas.
                 </p>
-                <p>
-                    A medida que vayas completando reparaciones, aparecerán aquí las estadísticas de facturación y rendimiento de tus mecánicos.
-                </p>
             </field>
         </record>
-
-        <!-- menus de los informes -->
     </data>
 </odoo>

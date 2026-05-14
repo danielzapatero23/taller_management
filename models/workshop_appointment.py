@@ -1,5 +1,6 @@
 from odoo import models, fields, api, _
-from datetime import date, timedelta
+from odoo.exceptions import ValidationError
+from datetime import date, timedelta, datetime
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -64,6 +65,21 @@ class WorkshopAppointment(models.Model):
         copy=False,
         help="Marca automática cuando el cron ha enviado el recordatorio por email.",
     )
+
+    @api.constrains('x_date_appointment')
+    def _check_date_appointment(self):
+        limite_pasado = datetime.now().replace(tzinfo=None) - timedelta(days=730)  # 2 años atrás
+        limite_futuro = datetime.now().replace(tzinfo=None) + timedelta(days=730)  # 2 años adelante
+        for rec in self:
+            if rec.x_date_appointment:
+                dt = fields.Datetime.from_string(str(rec.x_date_appointment)) if isinstance(
+                    rec.x_date_appointment, str) else rec.x_date_appointment
+                if hasattr(dt, 'replace'):
+                    dt = dt.replace(tzinfo=None)
+                if dt < limite_pasado:
+                    raise ValidationError("La fecha de la cita no puede ser anterior a 2 años atrás.")
+                if dt > limite_futuro:
+                    raise ValidationError("La fecha de la cita no puede estar a más de 2 años en el futuro.")
 
     # reescribo la funcion create para que ponga el numero de cita bien
     # asi odoo usa la secuencia y no pongo Nueva Cita todo el rato
