@@ -17,31 +17,54 @@
         <template id="report_workshop_repair_template">
             <t t-call="web.html_container">
                 <t t-foreach="docs" t-as="doc">
-                    <t t-set="doc" t-value="doc.with_context(lang=doc.x_partner_id.lang or 'es_ES')"/>
+                    <t t-set="doc" t-value="doc.with_context(lang='es_ES')"/>
                     <t t-call="web.external_layout">
                         <div class="page">
                             <div class="oe_structure"/>
-                            <div class="row">
-                                <div class="col-12 text-center mb-4">
-                                    <h2 style="color:#2a3f54; border-bottom: 2px solid #2a3f54; padding-bottom: 5px;">
-                                        <strong>FACTURA / RESGUARDO DE REPARACIÓN</strong>
-                                    </h2>
+
+                            <!-- Cabecera: empresa izquierda, título + datos derecha -->
+                            <div class="row mb-3 pb-2" style="border-bottom: 2px solid #2a3f54;">
+                                <div class="col-7">
+                                    <t t-if="doc.env.company.logo">
+                                        <img t-att-src="image_data_uri(doc.env.company.logo)"
+                                             style="max-height: 70px; max-width: 220px;" alt="Logo"/>
+                                    </t>
+                                    <div t-else="" style="font-size: 20px; font-weight: bold; color: #2a3f54;">
+                                        <t t-out="doc.env.company.name"/>
+                                    </div>
+                                    <div style="font-size: 11px; color: #666; margin-top: 4px; line-height: 1.7;">
+                                        <t t-if="doc.env.company.phone">Tel.: <t t-out="doc.env.company.phone"/><br/></t>
+                                        <t t-if="doc.env.company.email">Email: <t t-out="doc.env.company.email"/></t>
+                                    </div>
+                                </div>
+                                <div class="col-5 text-end">
+                                    <h2 style="color:#2a3f54; margin-bottom: 4px;">RESGUARDO DE REPARACIÓN</h2>
+                                    <div style="font-size: 13px;">
+                                        Ref.: <strong><span t-field="doc.name"/></strong>
+                                    </div>
+                                    <div style="font-size: 11px; color: #666; margin-top: 2px;">
+                                        <strong>Estado:</strong> <span t-field="doc.state"/>
+                                    </div>
+                                    <div style="font-size: 11px; color: #666;">
+                                        Entrada: <span t-field="doc.x_entry_date"/>
+                                        <t t-if="doc.x_expected_delivery_date">
+                                            &amp;nbsp;·&amp;nbsp; Prevista: <span t-field="doc.x_expected_delivery_date"/>
+                                        </t>
+                                    </div>
+                                    <t t-if="doc.x_vehicle_image">
+                                        <img t-att-src="image_data_uri(doc.x_vehicle_image)"
+                                             style="max-height: 80px; margin-top: 6px;" alt="Vehículo"/>
+                                    </t>
                                 </div>
                             </div>
-                            <div class="row">
-                                <div class="col-6">
-                                    <h3><strong>Orden de Reparación: <span t-field="doc.name"/></strong></h3>
-                                    <p>
-                                        <strong>Estado: </strong> <span t-field="doc.state"/><br/>
-                                        <strong>Fecha de Entrada: </strong> <span t-field="doc.x_entry_date"/><br/>
-                                        <strong>Fecha Prevista: </strong> <span t-field="doc.x_expected_delivery_date"/><br/>
-                                        <strong>Mecánico Asignado: </strong> <span t-field="doc.x_mechanic_id"/>
-                                    </p>
-                                </div>
-                                <div class="col-6 text-end">
-                                    <t t-if="doc.x_vehicle_image">
-                                        <img t-att-src="image_data_uri(doc.x_vehicle_image)" style="max-height: 120px;" alt="Vehicle Image"/>
-                                    </t>
+
+                            <!-- Info mecánico -->
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <span style="font-size: 12px;">
+                                        <strong>Mecánico asignado:</strong>
+                                        <span t-field="doc.x_mechanic_id"/>
+                                    </span>
                                 </div>
                             </div>
                             

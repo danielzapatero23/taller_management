@@ -17,28 +17,39 @@
         <template id="report_workshop_vehicle_template">
             <t t-call="web.html_container">
                 <t t-foreach="docs" t-as="doc">
-                    <t t-set="doc" t-value="doc.with_context(lang=doc.x_owner_id.lang or 'es_ES')"/>
+                    <t t-set="doc" t-value="doc.with_context(lang='es_ES')"/>
                     <t t-call="web.external_layout">
                         <div class="page">
                             <div class="oe_structure"/>
-                            <div class="row">
-                                <div class="col-12 text-center mb-4">
-                                    <h2 style="color:#2a3f54; border-bottom: 2px solid #2a3f54; padding-bottom: 5px;">
-                                        <strong>FICHA DE VEHÍCULO</strong>
-                                    </h2>
+
+                            <!-- Cabecera: empresa izquierda, vehículo derecha -->
+                            <div class="row mb-3 pb-2" style="border-bottom: 2px solid #2a3f54;">
+                                <div class="col-7">
+                                    <t t-if="doc.env.company.logo">
+                                        <img t-att-src="image_data_uri(doc.env.company.logo)"
+                                             style="max-height: 70px; max-width: 220px;" alt="Logo"/>
+                                    </t>
+                                    <div t-else="" style="font-size: 20px; font-weight: bold; color: #2a3f54;">
+                                        <t t-out="doc.env.company.name"/>
+                                    </div>
+                                    <div style="font-size: 11px; color: #666; margin-top: 4px; line-height: 1.7;">
+                                        <t t-if="doc.env.company.phone">Tel.: <t t-out="doc.env.company.phone"/><br/></t>
+                                        <t t-if="doc.env.company.email">Email: <t t-out="doc.env.company.email"/></t>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="row align-items-center">
-                                <div class="col-8">
-                                    <h2>Ficha del Vehículo: <span t-field="doc.x_license_plate"/></h2>
-                                    <h4>
-                                        <span t-field="doc.x_brand_id.name"/> <span t-field="doc.x_model_id.name"/> 
+                                <div class="col-5 text-end">
+                                    <h2 style="color:#2a3f54; margin-bottom: 4px;">FICHA DE VEHÍCULO</h2>
+                                    <div style="font-size: 15px; font-weight: bold;">
+                                        <span t-field="doc.x_license_plate"/>
+                                    </div>
+                                    <div style="font-size: 12px; color: #555; margin-top: 2px;">
+                                        <span t-field="doc.x_brand_id.name"/>
+                                        <span t-field="doc.x_model_id.name"/>
                                         <t t-if="doc.x_year">(<span t-field="doc.x_year"/>)</t>
-                                    </h4>
-                                </div>
-                                <div class="col-4 text-end">
+                                    </div>
                                     <t t-if="doc.image_1920">
-                                        <img t-att-src="image_data_uri(doc.image_1920)" style="max-height: 150px; border-radius: 8px;" alt="Vehicle Image"/>
+                                        <img t-att-src="image_data_uri(doc.image_1920)"
+                                             style="max-height: 80px; margin-top: 6px; border-radius: 6px;" alt="Vehículo"/>
                                     </t>
                                 </div>
                             </div>

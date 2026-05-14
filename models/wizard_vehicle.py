@@ -62,6 +62,8 @@ class WizardVehicle(models.TransientModel):
                 'name': self.x_new_partner_name,
                 'phone': self.x_new_partner_phone,
                 'email': self.x_new_partner_email,
+                'lang': 'es_ES',
+                'x_is_workshop_customer': True,
             })
 
         # 2. Vehiculo
