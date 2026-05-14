@@ -211,9 +211,58 @@ class WorkshopRepair(models.Model):
             'res_id': self.x_invoice_id.id,
         }
 
-    # metodo para meter un monton de datos de prueba de golpe sin que fallen
+    def action_reset_demo_data(self):
+        return self._populate_workshop_demo_data()
+
+    # Regenera todos los datos de demo: limpia lo anterior y crea datos realistas con fotos
     @api.model
     def _populate_workshop_demo_data(self):
+        import logging
+        import requests
+        import base64
+        from datetime import datetime, timedelta
+        _logger = logging.getLogger(__name__)
+
+        def fetch_image(url):
+            try:
+                r = requests.get(url, timeout=8, allow_redirects=True)
+                if r.status_code == 200 and 'image/' in r.headers.get('content-type', ''):
+                    return base64.b64encode(r.content)
+            except Exception:
+                pass
+            return False
+
+        # ── LIMPIAR DATOS ANTERIORES ──────────────────────────────────────────
+        all_repairs = self.search([])
+        invoices_to_delete = all_repairs.filtered('x_invoice_id').mapped('x_invoice_id')
+        all_repairs.sudo().write({'x_invoice_id': False})
+
+        self.env['workshop.vehicle.history'].sudo().search([]).unlink()
+        all_repairs.sudo().unlink()
+        self.env['workshop.appointment'].sudo().search([]).unlink()
+        self.env['workshop.vehicle'].sudo().search([]).unlink()
+
+        if invoices_to_delete:
+            try:
+                invoices_to_delete.filtered(lambda i: i.state == 'draft').sudo().unlink()
+            except Exception as e:
+                _logger.warning("Demo: no se pudieron borrar algunas facturas: %s", e)
+
+        self.env['hr.employee'].sudo().search([('x_is_mechanic', '=', True)]).unlink()
+
+        demo_partners = self.env['res.partner'].search([
+            ('x_is_workshop_customer', '=', True),
+            ('user_ids', '=', False),
+        ])
+        try:
+            demo_partners.sudo().unlink()
+        except Exception:
+            demo_partners.write({'x_is_workshop_customer': False})
+
+        # ── IDIOMA ────────────────────────────────────────────────────────────
+        if not self.env['res.lang'].search([('code', '=', 'es_ES')], limit=1):
+            self.env['res.lang']._activate_lang('es_ES')
+
         Partner = self.env['res.partner']
         Employee = self.env['hr.employee']
         Brand = self.env['workshop.brand']
@@ -221,215 +270,270 @@ class WorkshopRepair(models.Model):
         Vehicle = self.env['workshop.vehicle']
         Repair = self.env['workshop.repair']
         Appointment = self.env['workshop.appointment']
+        History = self.env['workshop.vehicle.history']
 
-        # Asegurarse de que el idioma español está instalado o usarlo si lo está
-        lang = self.env['res.lang'].search([('code', '=', 'es_ES')], limit=1)
-        if not lang:
-            self.env['res.lang']._activate_lang('es_ES')
-
-        # 1. Crear Clientes (20 clientes)
+        # ── 1. CLIENTES ───────────────────────────────────────────────────────
         clientes_data = [
-            {'name': 'Antonio Alcántara', 'phone': '600111222', 'email': 'antonio@cuentame.com'},
-            {'name': 'Beatriz Pinzón', 'phone': '622333444', 'email': 'betty@ecomoda.com'},
-            {'name': 'Carlos Sainz', 'phone': '633444555', 'email': 'carlos@rally.com'},
-            {'name': 'Diana Prince', 'phone': '644555666', 'email': 'diana@amazonas.com'},
-            {'name': 'Eduardo Manostijeras', 'phone': '655666777', 'email': 'edu@tijeras.com'},
-            {'name': 'Fiona Gallagher', 'phone': '666777888', 'email': 'fiona@shameless.com'},
-            {'name': 'Geralt de Rivia', 'phone': '677888999', 'email': 'geralt@kaermorhen.com'},
-            {'name': 'Homer Simpson', 'phone': '688999000', 'email': 'homer@nuclear.com'},
-            {'name': 'Isabel la Católica', 'phone': '611222333', 'email': 'isabel@castilla.com'},
-            {'name': 'Jack Sparrow', 'phone': '622333444', 'email': 'jack@perlanegra.com'},
-            {'name': 'Katniss Everdeen', 'phone': '633444555', 'email': 'katniss@distrito12.com'},
-            {'name': 'Lara Croft', 'phone': '644555666', 'email': 'lara@tombraider.com'},
-            {'name': 'Michael Scott', 'phone': '655666777', 'email': 'michael@dundermifflin.com'},
-            {'name': 'Neo', 'phone': '666777888', 'email': 'neo@matrix.com'},
-            {'name': 'Olivia Pope', 'phone': '677888999', 'email': 'olivia@scandal.com'},
-            {'name': 'Peter Parker', 'phone': '688999000', 'email': 'peter@dailybugle.com'},
-            {'name': 'Quentin Tarantino', 'phone': '699000111', 'email': 'quentin@hollywood.com'},
-            {'name': 'Ragnar Lothbrok', 'phone': '600111222', 'email': 'ragnar@kattegat.com'},
-            {'name': 'Sarah Connor', 'phone': '611222333', 'email': 'sarah@skynet.com'},
-            {'name': 'Tony Stark', 'phone': '622333444', 'email': 'tony@starkindustries.com'},
+            ('María García López',       '612345678', 'maria.garcia@correo.es'),
+            ('José Martínez Ruiz',       '623456789', 'jose.martinez@correo.es'),
+            ('Ana López García',         '634567890', 'ana.lopez@correo.es'),
+            ('Pedro Sánchez Díaz',       '645678901', 'pedro.sanchez@correo.es'),
+            ('Carmen Fernández Torres',  '656789012', 'carmen.fernandez@correo.es'),
+            ('Miguel González Moreno',   '667890123', 'miguel.gonzalez@correo.es'),
+            ('Laura Rodríguez Jiménez',  '678901234', 'laura.rodriguez@correo.es'),
+            ('Antonio Hernández Castro', '689012345', 'antonio.hernandez@correo.es'),
+            ('Isabel Gómez Vargas',      '690123456', 'isabel.gomez@correo.es'),
+            ('David Muñoz Blanco',       '601234567', 'david.munoz@correo.es'),
         ]
         partners = []
-        for c in clientes_data:
-            p = Partner.search([('name', '=', c['name'])], limit=1)
-            if not p:
-                p = Partner.create({**c, 'x_is_workshop_customer': True, 'lang': 'es_ES'})
+        for name, phone, email in clientes_data:
+            p = Partner.create({
+                'name': name, 'phone': phone, 'email': email,
+                'x_is_workshop_customer': True, 'lang': 'es_ES',
+            })
             partners.append(p)
 
-        # 2. Crear Mecánicos (10 mecánicos)
+        # ── 2. MECÁNICOS ──────────────────────────────────────────────────────
+        # Fotos reales de pravatar.cc (número = avatar consistente para cada empleado)
         mecanicos_data = [
-            {'name': 'Manolo "El Chispas"', 'x_hourly_cost': 22.0},
-            {'name': 'Paco "Tuercas"', 'x_hourly_cost': 25.0},
-            {'name': 'Luisa "Frenos"', 'x_hourly_cost': 24.0},
-            {'name': 'Rafa "Motor"', 'x_hourly_cost': 28.0},
-            {'name': 'Carmen "Bujías"', 'x_hourly_cost': 23.0},
-            {'name': 'Pepe "Chapa"', 'x_hourly_cost': 20.0},
-            {'name': 'Laura "Ruedas"', 'x_hourly_cost': 21.0},
-            {'name': 'Sonia "Diagnóstico"', 'x_hourly_cost': 30.0},
-            {'name': 'Toni "Filtros"', 'x_hourly_cost': 22.5},
-            {'name': 'Eva "Eléctrica"', 'x_hourly_cost': 27.0},
+            ('Carlos Pérez Méndez',   28.0, 'Mecánico de Motor',       5),
+            ('Elena Ruiz López',      27.0, 'Mecánica Eléctrica',       45),
+            ('Javier Moreno Sanz',    22.0, 'Chapista y Pintor',        15),
+            ('Nuria García Torres',   30.0, 'Técnica de Diagnóstico',   49),
+            ('Raúl Torres García',    20.0, 'Mecánico General',         12),
+            ('Marta Blanco Ruiz',     24.0, 'Especialista en Frenos',   47),
         ]
         mechanics = []
-        for m in mecanicos_data:
-            emp = Employee.search([('name', '=', m['name'])], limit=1)
-            if not emp:
-                emp = Employee.create({**m, 'x_is_mechanic': True})
-            mechanics.append(emp)
+        for name, cost, job_title, avatar_n in mecanicos_data:
+            emp_vals = {
+                'name': name,
+                'x_is_mechanic': True,
+                'x_hourly_cost': cost,
+                'job_title': job_title,
+            }
+            img = fetch_image(f"https://i.pravatar.cc/300?img={avatar_n}")
+            if img:
+                emp_vals['image_1920'] = img
+            mechanics.append(Employee.create(emp_vals))
 
-        # 3. Crear Marcas y Modelos ampliados
+        # ── 3. MARCAS Y MODELOS ───────────────────────────────────────────────
         marcas_modelos = {
-            'SEAT': ['Ibiza', 'Leon', 'Arona', 'Ateca'],
-            'RENAULT': ['Clio', 'Megane', 'Captur', 'Koleos'],
-            'TOYOTA': ['Corolla', 'Yaris', 'RAV4', 'C-HR'],
-            'FORD': ['Focus', 'Fiesta', 'Mustang', 'Kuga'],
+            'SEAT':       ['Ibiza', 'León', 'Arona', 'Ateca'],
+            'RENAULT':    ['Clio', 'Mégane', 'Captur', 'Koleos'],
+            'TOYOTA':     ['Corolla', 'Yaris', 'RAV4', 'C-HR'],
+            'FORD':       ['Focus', 'Fiesta', 'Mustang', 'Kuga'],
             'VOLKSWAGEN': ['Golf', 'Polo', 'Tiguan', 'Passat'],
-            'BMW': ['Serie 1', 'Serie 3', 'X3', 'X5'],
-            'MERCEDES': ['Clase A', 'Clase C', 'GLA', 'GLC'],
-            'AUDI': ['A3', 'A4', 'Q3', 'Q5'],
-            'PEUGEOT': ['208', '308', '2008', '3008'],
-            'KIA': ['Rio', 'Ceed', 'Sportage', 'Stonic'],
+            'BMW':        ['Serie 1', 'Serie 3', 'X3', 'X5'],
+            'MERCEDES':   ['Clase A', 'Clase C', 'GLA', 'GLC'],
+            'AUDI':       ['A3', 'A4', 'Q3', 'Q5'],
+            'PEUGEOT':    ['208', '308', '2008', '3008'],
+            'KIA':        ['Rio', 'Ceed', 'Sportage', 'Stonic'],
         }
-        models_list = []
-        for marca, modelos in marcas_modelos.items():
+        brand_model_cache = {}
+        for marca, modelos_lista in marcas_modelos.items():
             b = Brand.search([('name', '=', marca)], limit=1)
             if not b:
                 b = Brand.create({'name': marca})
-            for mod in modelos:
+            brand_model_cache[marca] = {}
+            for mod in modelos_lista:
                 m = Model.search([('name', '=', mod), ('x_brand_id', '=', b.id)], limit=1)
                 if not m:
                     m = Model.create({'name': mod, 'x_brand_id': b.id})
-                models_list.append(m)
+                brand_model_cache[marca][mod] = (b, m)
 
-        # 4. Crear Vehículos (30 vehículos)
-        import random
-        import base64
-        import requests
-        
+        # ── 4. VEHÍCULOS ──────────────────────────────────────────────────────
+        # (matrícula, año, marca, modelo, combustible, color, kms, índice_cliente)
         vehiculos_data = [
-            ('4321-KFC', 2018), ('1111-AAA', 2010), ('2222-BBB', 2015),
-            ('3333-CCC', 2020), ('4444-DDD', 2012), ('5555-EEE', 2019),
-            ('6666-FFF', 2021), ('7777-GGG', 2016), ('8888-HHH', 2017),
-            ('9999-JJJ', 2014), ('0000-KKK', 2022), ('1234-LLL', 2011),
-            ('5678-MMM', 2023), ('9012-NNN', 2013), ('3456-PPP', 2018),
-            ('7890-QQQ', 2015), ('2345-RRR', 2019), ('6789-SSS', 2020),
-            ('0123-TTT', 2021), ('4567-VVV', 2016), ('8901-WWW', 2017),
-            ('2345-XXX', 2014), ('6789-YYY', 2022), ('0123-ZZZ', 2011),
-            ('9876-BCF', 2023), ('5432-DGH', 2010), ('1098-JKL', 2018),
-            ('7654-MNP', 2015), ('3210-QRS', 2019), ('6543-TVW', 2020),
+            ('1234-BCF', 2019, 'SEAT',       'Arona',   'gasoline', 'Blanco',  42000, 0),
+            ('5678-DGH', 2016, 'RENAULT',    'Mégane',  'diesel',   'Gris',    89000, 0),
+            ('9012-JKL', 2021, 'TOYOTA',     'Corolla', 'hybrid',   'Azul',    21000, 1),
+            ('3456-MNP', 2014, 'BMW',        'Serie 3', 'diesel',   'Negro',  142000, 1),
+            ('7890-QRS', 2022, 'VOLKSWAGEN', 'Golf',    'gasoline', 'Blanco',   8500, 2),
+            ('2345-TVW', 2018, 'FORD',       'Focus',   'diesel',   'Rojo',    67000, 2),
+            ('6789-XYZ', 2020, 'KIA',        'Sportage','hybrid',   'Gris',    35000, 3),
+            ('0123-ABD', 2013, 'MERCEDES',   'Clase A', 'gasoline', 'Plata',  178000, 3),
+            ('4567-CEF', 2023, 'SEAT',       'León',    'hybrid',   'Azul',     5200, 4),
+            ('8901-GHJ', 2017, 'AUDI',       'A3',      'diesel',   'Gris',    95000, 4),
+            ('3210-KLM', 2021, 'PEUGEOT',    '208',     'electric', 'Blanco',  18000, 5),
+            ('7654-NPQ', 2015, 'TOYOTA',     'RAV4',    'hybrid',   'Negro',  123000, 5),
+            ('1098-RST', 2019, 'VOLKSWAGEN', 'Tiguan',  'diesel',   'Plata',   58000, 6),
+            ('5432-VWX', 2020, 'RENAULT',    'Captur',  'gasoline', 'Rojo',    41000, 6),
+            ('9876-YZA', 2016, 'BMW',        'X3',      'diesel',   'Negro',  108000, 7),
+            ('4321-BCD', 2022, 'KIA',        'Ceed',    'gasoline', 'Azul',    12000, 7),
+            ('8765-EFG', 2018, 'FORD',       'Kuga',    'diesel',   'Gris',    73000, 8),
+            ('2109-HIJ', 2023, 'MERCEDES',   'GLA',     'hybrid',   'Blanco',   3000, 8),
+            ('6543-KMN', 2014, 'AUDI',       'Q3',      'diesel',   'Plata',  156000, 9),
+            ('0987-PQR', 2020, 'PEUGEOT',    '308',     'gasoline', 'Rojo',    29000, 9),
         ]
         vehicles = []
-        for i, (plate, year) in enumerate(vehiculos_data):
-            v = Vehicle.search([('x_license_plate', '=', plate)], limit=1)
-            if not v:
-                partner = partners[i % len(partners)]
-                model = random.choice(models_list)
-                
-                # Intentar descargar una imagen aleatoria de la marca específica
-                image_base64 = False
-                try:
-                    # Buscamos por la marca para que la foto tenga sentido con el coche
-                    marca_tag = model.x_brand_id.name.lower()
-                    url = f"https://loremflickr.com/320/240/{marca_tag},car?lock={i+10}"
-                    response = requests.get(url, timeout=5)
-                    if response.status_code == 200:
-                        image_base64 = base64.b64encode(response.content)
-                except Exception:
-                    pass
-                
-                v = Vehicle.create({
-                    'x_license_plate': plate,
-                    'x_brand_id': model.x_brand_id.id,
-                    'x_model_id': model.id,
-                    'x_owner_id': partner.id,
-                    'x_year': str(year),
-                    'x_mileage': random.randint(30000, 250000),
-                    'x_fuel_type': random.choice(['diesel', 'gasoline', 'hybrid', 'electric']),
-                    'image_1920': image_base64,
-                })
-            vehicles.append(v)
+        for i, (plate, year, marca, modelo, fuel, color, kms, cli_idx) in enumerate(vehiculos_data):
+            cache = brand_model_cache.get(marca, {}).get(modelo, (False, False))
+            brand_rec, model_rec = cache
+            img = fetch_image(f"https://picsum.photos/seed/coche_{i}/640/480")
+            v_vals = {
+                'x_license_plate': plate,
+                'x_brand_id': brand_rec.id if brand_rec else False,
+                'x_model_id': model_rec.id if model_rec else False,
+                'x_owner_id': partners[cli_idx].id,
+                'x_year': str(year),
+                'x_mileage': kms,
+                'x_fuel_type': fuel,
+                'color': color,
+            }
+            if img:
+                v_vals['image_1920'] = img
+            vehicles.append(Vehicle.create(v_vals))
 
-        # 5. Crear Citas, Reparaciones y añadir registros al Historial del Vehículo (50 registros)
-        from datetime import datetime, timedelta
-        hoy = fields.Date.context_today(self)
-        
-        estados_rep = ['draft', 'diagnosis', 'waiting_parts', 'in_progress', 'done', 'delivered']
-        categorias = ['motor', 'luces', 'ruedas', 'recambios', 'chapa', 'general']
-        servicios = ['revision', 'repair', 'maintenance', 'diagnostic']
-        
-        History = self.env['workshop.vehicle.history'] if 'workshop.vehicle.history' in self.env else None
-
-        for i in range(50):
-            vehiculo = random.choice(vehicles)
-            mecanico = random.choice(mechanics)
-            categoria = random.choice(categorias)
-            estado = random.choice(estados_rep)
-            
-            # Crear cita
-            dias_offset = random.randint(-90, 30) # desde hace 3 meses hasta 1 mes futuro
-            fecha_cita = datetime.now() + timedelta(days=dias_offset)
-            estado_cita = 'done' if dias_offset < 0 else random.choice(['new', 'confirmed'])
-            
+        # ── 5. CITAS ──────────────────────────────────────────────────────────
+        # (v_idx, mec_idx, días_offset, tipo, estado, notas)
+        # días_offset negativo = pasado, positivo = futuro
+        citas_config = [
+            (0,  0, -120, 'maintenance', 'done',        'Revisión 40.000 km'),
+            (1,  2,  -90, 'repair',      'done',        'Reparación freno trasero derecho'),
+            (2,  3,  -75, 'diagnostic',  'done',        'Diagnóstico: fallo en arranque'),
+            (3,  1,  -60, 'repair',      'done',        'Sustitución batería 12V'),
+            (4,  0,  -45, 'revision',    'done',        'Revisión general previa a ITV'),
+            (5,  4,  -40, 'repair',      'done',        'Cambio de aceite, filtros y bujías'),
+            (6,  5,  -30, 'maintenance', 'done',        'Revisión frenos y amortiguadores'),
+            (7,  2,  -25, 'repair',      'done',        'Reparación módulo faros LED'),
+            (8,  3,  -15, 'diagnostic',  'in_workshop', 'Pérdida de potencia en autovía'),
+            (9,  0,  -10, 'repair',      'in_workshop', 'Ruido metálico al acelerar'),
+            (10, 1,   -5, 'revision',    'confirmed',   'Revisión 10.000 km'),
+            (11, 4,   -3, 'repair',      'confirmed',   'Cambio neumáticos de invierno'),
+            (12, 5,    3, 'revision',    'confirmed',   'Mantenimiento programado 15.000 km'),
+            (13, 2,    5, 'maintenance', 'confirmed',   'Mantenimiento general anual'),
+            (14, 0,    8, 'repair',      'new',         'Cambio pastillas de freno delanteras'),
+            (15, 3,   12, 'diagnostic',  'new',         'Testigo de motor encendido'),
+            (16, 1,   15, 'revision',    'new',         'Revisión anual + ITV'),
+            (17, 4,   20, 'repair',      'new',         'Reparación sistema de escape'),
+            (18, 5,   25, 'maintenance', 'new',         'Revisión 5.000 km'),
+            (19, 2,   30, 'repair',      'new',         'Fallo sensor de aparcamiento trasero'),
+        ]
+        hoy_dt = datetime.now()
+        appointments = []
+        for v_idx, mec_idx, days, tipo, estado, notas in citas_config:
+            fecha = hoy_dt + timedelta(days=days)
             cita = Appointment.create({
+                'x_partner_id': vehicles[v_idx].x_owner_id.id,
+                'x_vehicle_id': vehicles[v_idx].id,
+                'x_date_appointment': fecha,
+                'x_service_type': tipo,
+                'state': estado,
+                'x_notes': notas,
+            })
+            appointments.append(cita)
+
+        # ── 6. REPARACIONES ───────────────────────────────────────────────────
+        # (cita_idx, categoria, estado, km_entrada, nota, lineas)
+        # lineas: [(tipo, descripcion, qty, precio)]
+        reparaciones_config = [
+            (0, 'general', 'delivered', 41800,
+             'Revisión de 40.000 km completada sin incidencias',
+             [('labor', 'Revisión completa', 1, 28.0),
+              ('part', 'Filtro de aceite', 1, 18.50),
+              ('part', 'Filtro de aire', 1, 12.00),
+              ('part', 'Aceite motor 5W30 5L', 1, 35.00)]),
+
+            (1, 'ruedas', 'delivered', 88700,
+             'Freno trasero derecho: pastillas y disco desgastados',
+             [('labor', 'Reparación frenos - 2h', 2, 22.0),
+              ('part', 'Pastillas de freno traseras', 1, 45.00),
+              ('part', 'Disco de freno trasero dcho.', 1, 82.00)]),
+
+            (2, 'motor', 'delivered', 20900,
+             'Sensor de cigüeñal defectuoso causaba el fallo de arranque',
+             [('labor', 'Diagnóstico y reparación - 3h', 3, 30.0),
+              ('part', 'Sensor posición cigüeñal', 1, 78.00)]),
+
+            (3, 'general', 'delivered', 141500,
+             'Batería 12V agotada por cortocircuito en el módulo de luces',
+             [('labor', 'Diagnóstico y sustitución - 1.5h', 1.5, 27.0),
+              ('part', 'Batería AGM 70Ah', 1, 125.00)]),
+
+            (4, 'general', 'delivered', 41700,
+             'Revisión ITV: líquido de frenos al límite, sustituido',
+             [('labor', 'Revisión + cambio líquido frenos', 1.5, 28.0),
+              ('part', 'Líquido de frenos DOT4 1L', 1, 14.00)]),
+
+            (5, 'motor', 'delivered', 66500,
+             'Mantenimiento preventivo: aceite, filtros y bujías',
+             [('labor', 'Mantenimiento preventivo - 1.5h', 1.5, 20.0),
+              ('part', 'Aceite motor 5W40 5L', 1, 38.00),
+              ('part', 'Filtro de aceite', 1, 14.00),
+              ('part', 'Juego bujías (x4)', 1, 32.00)]),
+
+            (6, 'ruedas', 'delivered', 34600,
+             'Frenos y amortiguadores revisados: desgaste normal, todo correcto',
+             [('labor', 'Revisión frenos y suspensión - 2h', 2, 24.0)]),
+
+            (7, 'luces', 'delivered', 177800,
+             'Módulo LED faro delantero izquierdo fundido, sustituido',
+             [('labor', 'Diagnóstico + sustitución - 1.5h', 1.5, 22.0),
+              ('part', 'Módulo LED faro delantero izq.', 1, 165.00)]),
+
+            (8, 'motor', 'in_progress', 57800,
+             'Diagnóstico en curso: pérdida de potencia en autovía',
+             [('labor', 'Diagnóstico electrónico - 2h', 2, 30.0)]),
+
+            (9, 'general', 'diagnosis', 94800,
+             'Ruido metálico en aceleración - pendiente apertura de motor',
+             [('labor', 'Inspección inicial - 1h', 1, 28.0)]),
+        ]
+
+        for cita_idx, cat, estado, km_in, nota, lineas in reparaciones_config:
+            cita = appointments[cita_idx]
+            v_idx, mec_idx, days_offset = citas_config[cita_idx][:3]
+            vehiculo = vehicles[v_idx]
+            mecanico = mechanics[mec_idx]
+            fecha_entrada = (hoy_dt + timedelta(days=days_offset)).date()
+
+            rep_vals = {
                 'x_partner_id': vehiculo.x_owner_id.id,
                 'x_vehicle_id': vehiculo.id,
-                'x_date_appointment': fecha_cita,
-                'x_service_type': random.choice(servicios),
-                'state': estado_cita,
-                'x_notes': f'Cita de prueba masiva. Categoria asignada: {categoria}'
-            })
-            
-            # Crear reparación asociada si corresponde
-            if estado_cita == 'done' or dias_offset <= 0:
-                rep = Repair.create({
-                    'x_partner_id': vehiculo.x_owner_id.id,
-                    'x_vehicle_id': vehiculo.id,
-                    'x_appointment_id': cita.id,
-                    'x_mechanic_id': mecanico.id,
-                    'x_entry_date': fecha_cita.date(),
-                    'x_category': categoria,
-                    'state': estado if dias_offset > -10 else 'delivered', # Si es antigua, está entregada
-                    'x_note': f'Trabajos realizados en {categoria} para {vehiculo.x_license_plate}',
-                    'x_mileage_in': vehiculo.x_mileage - abs(dias_offset)*10, # simular que antes tenía menos km
+                'x_appointment_id': cita.id,
+                'x_mechanic_id': mecanico.id,
+                'x_entry_date': fecha_entrada,
+                'x_expected_delivery_date': fecha_entrada + timedelta(days=3),
+                'x_category': cat,
+                'state': estado,
+                'x_note': nota,
+                'x_mileage_in': km_in,
+            }
+            if estado == 'delivered':
+                rep_vals['x_delivery_date'] = fecha_entrada + timedelta(days=2)
+
+            rep = Repair.create(rep_vals)
+            cita.write({'x_repair_id': rep.id})
+
+            for tipo, desc, qty, precio in lineas:
+                self.env['workshop.repair.line'].create({
+                    'x_repair_id': rep.id,
+                    'x_line_type': tipo,
+                    'description': desc,
+                    'x_quantity': qty,
+                    'x_price_unit': precio,
                 })
-                cita.x_repair_id = rep.id
 
-                # Crear línea y factura si está terminada
-                if rep.state in ['done', 'delivered']:
-                    self.env['workshop.repair.line'].create({
-                        'x_repair_id': rep.id,
-                        'x_line_type': 'labor',
-                        'description': f'Mano de obra especializada en {categoria}',
-                        'x_quantity': random.randint(1, 8),
-                        'x_price_unit': mecanico.x_hourly_cost,
-                    })
-                    # Si es chapa o motor, añadir recambios
-                    if categoria in ['chapa', 'motor', 'recambios', 'ruedas']:
-                        self.env['workshop.repair.line'].create({
-                            'x_repair_id': rep.id,
-                            'x_line_type': 'part',
-                            'description': f'Kit de recambio para {categoria}',
-                            'x_quantity': random.randint(1, 4),
-                            'x_price_unit': random.uniform(50.0, 300.0),
-                        })
+            if estado in ('done', 'delivered'):
+                inv_lines = [(0, 0, {'name': d, 'quantity': q, 'price_unit': p})
+                             for _, d, q, p in lineas]
+                invoice = self.env['account.move'].create({
+                    'move_type': 'out_invoice',
+                    'partner_id': vehiculo.x_owner_id.id,
+                    'invoice_date': fecha_entrada,
+                    'invoice_origin': rep.name,
+                    'invoice_line_ids': inv_lines,
+                })
+                rep.x_invoice_id = invoice.id
 
-                    invoice_vals = {
-                        'move_type': 'out_invoice',
-                        'partner_id': rep.x_partner_id.id,
-                        'invoice_date': rep.x_entry_date,
-                    }
-                    invoice = self.env['account.move'].create(invoice_vals)
-                    rep.x_invoice_id = invoice.id
-
-                # Crear entrada en el historial (si el modelo existe)
-                if History:
-                    History.create({
-                        'x_vehicle_id': vehiculo.id,
-                        'x_repair_id': rep.id,
-                        'x_event_type': 'repair' if categoria != 'revision' else 'maintenance',
-                        'date': rep.x_entry_date,
-                        'x_mileage': rep.x_mileage_in,
-                        'description': rep.x_note,
-                    })
+            if estado == 'delivered':
+                History.create({
+                    'x_vehicle_id': vehiculo.id,
+                    'x_repair_id': rep.id,
+                    'x_event_type': 'repair',
+                    'date': rep_vals['x_delivery_date'],
+                    'x_mileage': km_in,
+                    'description': nota,
+                })
 
         return True

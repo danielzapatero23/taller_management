@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="action_server_reset_demo_data" model="ir.actions.server">
+            <field name="name">Regenerar datos de demo</field>
+            <field name="model_id" ref="model_workshop_repair"/>
+            <field name="binding_model_id" ref="model_workshop_repair"/>
+            <field name="state">code</field>
+            <field name="code">
+model.action_reset_demo_data()
+            </field>
+        </record>
+    </data>
+</odoo>
