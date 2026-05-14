@@ -211,9 +211,6 @@ class WorkshopRepair(models.Model):
             'res_id': self.x_invoice_id.id,
         }
 
-    def action_reset_demo_data(self):
-        return self._populate_workshop_demo_data()
-
     # Regenera todos los datos de demo: limpia lo anterior y crea datos realistas con fotos
     @api.model
     def _populate_workshop_demo_data(self):

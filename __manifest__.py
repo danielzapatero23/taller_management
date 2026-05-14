@@ -46,7 +46,6 @@
         'views/res_partner_views.xml',
         'views/views.xml',
         'views/menus.xml',
-        'data/action_reset_demo.xml',
     ],
     'demo': [
         'data/demo_data.xml',
