@@ -1,5 +1,8 @@
+import re
 from odoo import models, fields, api
 from odoo.exceptions import UserError, ValidationError
+
+
 class WorkshopVehicle(models.Model):
     _name = "workshop.vehicle"
     _description = "Vehículos"
@@ -18,7 +21,18 @@ class WorkshopVehicle(models.Model):
         ('hybrid', 'Híbrido'),
     ], string="Combustible")
     x_mileage = fields.Integer(string="Kilometraje")
-    color = fields.Char(string="Color")
+    color = fields.Selection([
+        ('blanco',   'Blanco'),
+        ('negro',    'Negro'),
+        ('gris',     'Gris'),
+        ('plata',    'Plata'),
+        ('rojo',     'Rojo'),
+        ('azul',     'Azul'),
+        ('verde',    'Verde'),
+        ('naranja',  'Naranja'),
+        ('marron',   'Marrón'),
+        ('beige',    'Beige'),
+    ], string="Color")
     x_owner_id = fields.Many2one("res.partner", string="Propietario")
     x_note = fields.Text(string="Observaciones")
 
@@ -66,6 +80,16 @@ class WorkshopVehicle(models.Model):
             'domain': [('x_vehicle_id', '=', self.id)],
             'context': {'default_vehicle_id': self.id, 'default_partner_id': self.x_owner_id.id},
         }
+
+    @api.constrains('x_license_plate')
+    def _check_license_plate(self):
+        for rec in self:
+            if rec.x_license_plate:
+                plate = rec.x_license_plate.upper().strip()
+                if not re.match(r'^\d{4}-[A-Z]{3}$', plate):
+                    raise ValidationError(
+                        "La matrícula debe tener el formato español: 4 dígitos + guión + 3 letras (ej: 1234-BCF)."
+                    )
 
     @api.constrains('x_year')
     def _check_year(self):

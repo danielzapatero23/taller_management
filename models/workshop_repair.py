@@ -244,12 +244,16 @@ class WorkshopRepair(models.Model):
             from PIL import Image, ImageDraw, ImageFont
             import io, base64
             palettes = {
-                'Blanco': ((245, 248, 252), (25,  55, 115), (20,  35,  70)),
-                'Negro':  ((22,  24,  30),  (210, 215, 225), (230, 235, 245)),
-                'Gris':   ((95, 103, 115),  (235, 240, 248), (235, 240, 248)),
-                'Rojo':   ((150, 18,  22),  (255, 220, 210), (255, 230, 225)),
-                'Azul':   ((16,  46, 125),  (175, 210, 255), (200, 225, 255)),
-                'Plata':  ((158, 165, 175), (18,  35,  75),  (12,  25,  60)),
+                'blanco':  ((245, 248, 252), (25,  55, 115), (20,  35,  70)),
+                'negro':   ((22,  24,  30),  (210, 215, 225), (230, 235, 245)),
+                'gris':    ((95, 103, 115),  (235, 240, 248), (235, 240, 248)),
+                'plata':   ((158, 165, 175), (18,  35,  75),  (12,  25,  60)),
+                'rojo':    ((150, 18,  22),  (255, 220, 210), (255, 230, 225)),
+                'azul':    ((16,  46, 125),  (175, 210, 255), (200, 225, 255)),
+                'verde':   ((20,  100, 50),  (210, 245, 225), (180, 235, 205)),
+                'naranja': ((180, 70,  10),  (255, 225, 190), (255, 235, 205)),
+                'marron':  ((90,  55,  20),  (230, 210, 185), (220, 195, 165)),
+                'beige':   ((210, 195, 165), (60,  45,  20),  (50,  35,  10)),
             }
             bg, accent, txt = palettes.get(color_str, ((45, 60, 90), (190, 215, 255), (210, 230, 255)))
             W, H = 640, 400
@@ -413,26 +417,26 @@ class WorkshopRepair(models.Model):
         # ── 4. VEHÍCULOS ──────────────────────────────────────────────────────
         # (matrícula, año, marca, modelo, combustible, color, kms, índice_cliente)
         vehiculos_data = [
-            ('1234-BCF', 2019, 'SEAT',       'Arona',   'gasoline', 'Blanco',  42000, 0),
-            ('5678-DGH', 2016, 'RENAULT',    'Mégane',  'diesel',   'Gris',    89000, 0),
-            ('9012-JKL', 2021, 'TOYOTA',     'Corolla', 'hybrid',   'Azul',    21000, 1),
-            ('3456-MNP', 2014, 'BMW',        'Serie 3', 'diesel',   'Negro',  142000, 1),
-            ('7890-QRS', 2022, 'VOLKSWAGEN', 'Golf',    'gasoline', 'Blanco',   8500, 2),
-            ('2345-TVW', 2018, 'FORD',       'Focus',   'diesel',   'Rojo',    67000, 2),
-            ('6789-XYZ', 2020, 'KIA',        'Sportage','hybrid',   'Gris',    35000, 3),
-            ('0123-ABD', 2013, 'MERCEDES',   'Clase A', 'gasoline', 'Plata',  178000, 3),
-            ('4567-CEF', 2023, 'SEAT',       'León',    'hybrid',   'Azul',     5200, 4),
-            ('8901-GHJ', 2017, 'AUDI',       'A3',      'diesel',   'Gris',    95000, 4),
-            ('3210-KLM', 2021, 'PEUGEOT',    '208',     'electric', 'Blanco',  18000, 5),
-            ('7654-NPQ', 2015, 'TOYOTA',     'RAV4',    'hybrid',   'Negro',  123000, 5),
-            ('1098-RST', 2019, 'VOLKSWAGEN', 'Tiguan',  'diesel',   'Plata',   58000, 6),
-            ('5432-VWX', 2020, 'RENAULT',    'Captur',  'gasoline', 'Rojo',    41000, 6),
-            ('9876-YZA', 2016, 'BMW',        'X3',      'diesel',   'Negro',  108000, 7),
-            ('4321-BCD', 2022, 'KIA',        'Ceed',    'gasoline', 'Azul',    12000, 7),
-            ('8765-EFG', 2018, 'FORD',       'Kuga',    'diesel',   'Gris',    73000, 8),
-            ('2109-HIJ', 2023, 'MERCEDES',   'GLA',     'hybrid',   'Blanco',   3000, 8),
-            ('6543-KMN', 2014, 'AUDI',       'Q3',      'diesel',   'Plata',  156000, 9),
-            ('0987-PQR', 2020, 'PEUGEOT',    '308',     'gasoline', 'Rojo',    29000, 9),
+            ('1234-BCF', 2019, 'SEAT',       'Arona',   'gasoline', 'blanco',  42000, 0),
+            ('5678-DGH', 2016, 'RENAULT',    'Mégane',  'diesel',   'gris',    89000, 0),
+            ('9012-JKL', 2021, 'TOYOTA',     'Corolla', 'hybrid',   'azul',    21000, 1),
+            ('3456-MNP', 2014, 'BMW',        'Serie 3', 'diesel',   'negro',  142000, 1),
+            ('7890-QRS', 2022, 'VOLKSWAGEN', 'Golf',    'gasoline', 'blanco',   8500, 2),
+            ('2345-TVW', 2018, 'FORD',       'Focus',   'diesel',   'rojo',    67000, 2),
+            ('6789-XYZ', 2020, 'KIA',        'Sportage','hybrid',   'gris',    35000, 3),
+            ('0123-ABD', 2013, 'MERCEDES',   'Clase A', 'gasoline', 'plata',  178000, 3),
+            ('4567-CEF', 2023, 'SEAT',       'León',    'hybrid',   'azul',     5200, 4),
+            ('8901-GHJ', 2017, 'AUDI',       'A3',      'diesel',   'gris',    95000, 4),
+            ('3210-KLM', 2021, 'PEUGEOT',    '208',     'electric', 'blanco',  18000, 5),
+            ('7654-NPQ', 2015, 'TOYOTA',     'RAV4',    'hybrid',   'negro',  123000, 5),
+            ('1098-RST', 2019, 'VOLKSWAGEN', 'Tiguan',  'diesel',   'plata',   58000, 6),
+            ('5432-VWX', 2020, 'RENAULT',    'Captur',  'gasoline', 'rojo',    41000, 6),
+            ('9876-YZA', 2016, 'BMW',        'X3',      'diesel',   'negro',  108000, 7),
+            ('4321-BCD', 2022, 'KIA',        'Ceed',    'gasoline', 'azul',    12000, 7),
+            ('8765-EFG', 2018, 'FORD',       'Kuga',    'diesel',   'gris',    73000, 8),
+            ('2109-HIJ', 2023, 'MERCEDES',   'GLA',     'hybrid',   'blanco',   3000, 8),
+            ('6543-KMN', 2014, 'AUDI',       'Q3',      'diesel',   'plata',  156000, 9),
+            ('0987-PQR', 2020, 'PEUGEOT',    '308',     'gasoline', 'rojo',    29000, 9),
         ]
         vehicles = []
         for i, (plate, year, marca, modelo, fuel, color, kms, cli_idx) in enumerate(vehiculos_data):

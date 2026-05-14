@@ -52,7 +52,7 @@
                             <group>
                                 <field name="x_fuel_type"/>
                                 <field name="x_mileage" placeholder="Ej: 125000"/>
-                                <field name="color" placeholder="Ej: Negro"/>
+                                <field name="color" widget="badge"/>
                                 <field name="x_vin" placeholder="Ej: WBA1234567890ABC"/>
                             </group>
                         </group>

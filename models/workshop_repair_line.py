@@ -36,9 +36,13 @@ class WorkshopRepairLine(models.Model):
         for line in self:
             line.x_subtotal = line.x_quantity * line.x_price_unit
 
-    # cuando eliges un producto, que ponga solo el nombre y el precio que tiene en el catalogo
     @api.onchange('x_product_id')
     def _onchange_product_id(self):
         if self.x_product_id:
             self.description = self.x_product_id.name
             self.x_price_unit = self.x_product_id.list_price
+            # Servicio → mano de obra; producto físico → recambio
+            if self.x_product_id.type == 'service':
+                self.x_line_type = 'labor'
+            else:
+                self.x_line_type = 'part'
