@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_workshop_appointment_tree" model="ir.ui.view">
+            <field name="name">view.workshop.appointment.tree</field>
+            <field name="model">workshop.appointment</field>
+            <field name="arch" type="xml">
+                <tree create="false" decoration-info="state == 'new'" decoration-warning="state == 'confirmed'" decoration-success="state == 'done'" decoration-muted="state == 'cancelled'" decoration-danger="x_date_appointment &lt; current_date and state in ('new', 'confirmed')">
+                    <field name="name" decoration-bf="1"/>
+                    <field name="x_date_appointment" decoration-bf="1"/>
+                    <field name="x_partner_id"/>
+                    <field name="x_vehicle_id" decoration-bf="1"/>
+                    <field name="x_service_type" widget="badge"/>
+                    <field name="state" widget="badge" decoration-info="state == 'new'" decoration-warning="state == 'confirmed'" decoration-success="state == 'done'"/>
+                </tree>
+            </field>
+        </record>  
+        <record id="view_workshop_appointment_form" model="ir.ui.view">
+            <field name="name">view.workshop.appointment.form</field>
+            <field name="model">workshop.appointment</field>
+            <field name="arch" type="xml">
+                <form create="false">
+                    <header>
+                        <field name="state" widget="statusbar"
+                               statusbar_visible="new,confirmed,in_workshop,done"/>
+                        <button name="action_confirm"      type="object" string="Confirmar"
+                                class="oe_highlight" invisible="state != 'new'"/>
+                        <button name="action_create_repair" type="object" string="Recepcionar Vehículo"
+                                class="oe_highlight" invisible="state != 'confirmed'"/>
+                        <button name="action_done"         type="object" string="Marcar Realizada"
+                                invisible="state != 'in_workshop'"/>
+                        <button name="action_cancel"       type="object" string="Cancelar"
+                                invisible="state in ('done', 'cancelled')"/>
+                    </header>
+                    <sheet>
+
+                        <!-- esto avisa si el cliente no tiene puesto el email -->
+                        <field name="x_partner_id" invisible="1"/>
+                        <div class="alert alert-warning"
+                             invisible="not x_partner_id or x_partner_id.email"
+                             role="alert">
+                            <strong>⚠️ El cliente no tiene email registrado.</strong>
+                            El recordatorio automático de cita se dejará como nota interna
+                            en lugar de enviarse por correo electrónico.
+                            <a type="object" name="action_open_partner" class="ms-2">
+                                Añadir email al cliente
+                            </a>
+                        </div>
+
+                        <div class="oe_title">
+                            <h1><field name="name" readonly="1"/></h1>
+                        </div>
+
+                        <separator string="Información de la cita"/>
+                        <group>
+                            <group>
+                                <field name="x_partner_id" placeholder="Buscar cliente…" options="{'no_open': True}"/>
+                                <field name="x_vehicle_id"
+                                       domain="[('x_owner_id', '=', x_partner_id)]"
+                                       placeholder="Seleccionar vehículo del cliente…" options="{'no_open': True}"/>
+                            </group>
+                            <group>
+                                <field name="x_date_appointment" placeholder="04/03/2026 09:20"/>
+                                <field name="x_service_type"/>
+                                <field name="x_reminder_sent" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <separator string="Observaciones"/>
+                        <field name="x_notes"
+                               placeholder="Ej: Cliente comenta ruido al frenar. Traer presupuesto antes de cambiar piezas."/>
+
+                        <separator string="Reparación vinculada"
+                                   invisible="not x_repair_id"/>
+                        <group invisible="not x_repair_id">
+                            <field name="x_repair_id" readonly="1"/>
+                        </group>
+
+                    </sheet>
+                    <div class="oe_chatter">
+                        <field name="message_follower_ids"/>
+                        <field name="activity_ids"/>
+                        <field name="message_ids"/>
+                    </div>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_workshop_appointment_kanban" model="ir.ui.view">
+            <field name="name">view.workshop.appointment.kanban</field>
+            <field name="model">workshop.appointment</field>
+            <field name="arch" type="xml">
+                <kanban default_group_by="state" class="o_kanban_mobile" records_draggable="true" create="false">
+                    <field name="name"/>
+                    <field name="x_partner_id"/>
+                    <field name="x_vehicle_id"/>
+                    <field name="x_vehicle_image"/>
+                    <field name="x_date_appointment"/>
+                    <field name="state"/>
+                    <templates>
+                        <t t-name="kanban-box">
+                            <div t-attf-class="oe_kanban_global_click">
+                                <div class="o_kanban_image me-2">
+                                    <field name="x_vehicle_image" widget="image" class="o_image_64_contain" options="{'size': [64, 64]}"/>
+                                </div>
+                                <div class="oe_kanban_details">
+                                    <strong class="o_kanban_record_title">
+                                        <i class="fa fa-user me-1"/> <field name="x_partner_id"/>
+                                    </strong>
+                                    <div class="o_kanban_record_subtitle mt-1">
+                                        <i class="fa fa-car me-1"/> <field name="x_vehicle_id"/>
+                                    </div>
+                                    <div class="mt-1">
+                                        <i class="fa fa-calendar me-1"/> <field name="x_date_appointment"/>
+                                    </div>
+                                    <div class="o_kanban_record_bottom mt-1">
+                                        <div class="oe_kanban_bottom_right">
+                                            <field name="state" widget="label_selection" options="{'classes': {'new': 'info', 'confirmed': 'primary', 'in_workshop': 'warning', 'done': 'success', 'cancelled': 'danger'}}"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <record id="action_workshop_appointment" model="ir.actions.act_window">
+            <field name="name">Citas</field>
+            <field name="res_model">workshop.appointment</field>
+            <field name="view_mode">kanban,tree,form</field>
+        </record>
+
+    </data>
+</odoo>

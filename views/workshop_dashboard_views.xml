@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- graficos para ver lo que facturan los mecanicos -->
+        <record id="view_workshop_repair_graph" model="ir.ui.view">
+            <field name="name">view.workshop.repair.graph</field>
+            <field name="model">workshop.repair</field>
+            <field name="arch" type="xml">
+                <graph string="Análisis de Reparaciones" type="bar">
+                    <field name="x_mechanic_id" type="row"/>
+                    <field name="state" type="col"/>
+                    <field name="x_total_amount" type="measure"/>
+                </graph>
+            </field>
+        </record>
+
+        <!-- tabla de datos para los informes -->
+        <record id="view_workshop_repair_pivot" model="ir.ui.view">
+            <field name="name">view.workshop.repair.pivot</field>
+            <field name="model">workshop.repair</field>
+            <field name="arch" type="xml">
+                <pivot string="Análisis Pivot de Reparaciones">
+                    <field name="x_entry_date" type="row" interval="month"/>
+                    <field name="state" type="col"/>
+                    <field name="x_total_amount" type="measure"/>
+                </pivot>
+            </field>
+        </record>
+
+        <!-- accion para que se abra el dashboard -->
+        <record id="action_workshop_dashboard" model="ir.actions.act_window">
+            <field name="name">Dashboard de Reparaciones</field>
+            <field name="res_model">workshop.repair</field>
+            <field name="view_mode">graph,pivot,kanban,tree</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Aún no hay suficientes datos para mostrar métricas.
+                </p>
+                <p>
+                    A medida que vayas completando reparaciones, aparecerán aquí las estadísticas de facturación y rendimiento de tus mecánicos.
+                </p>
+            </field>
+        </record>
+
+        <!-- menus de los informes -->
+    </data>
+</odoo>

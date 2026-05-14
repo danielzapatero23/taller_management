@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_workshop_vehicle_history_tree" model="ir.ui.view">
+            <field name="name">view.workshop.vehicle.history.tree</field>
+            <field name="model">workshop.vehicle.history</field>
+            <field name="arch" type="xml">
+                <tree create="false">
+                    <field name="x_vehicle_id"/>
+                    <field name="x_repair_id"/>
+                    <field name="date"/>
+                    <field name="x_mileage"/>
+                    <field name="description"/>
+                </tree>
+            </field>
+        </record>  
+        <record id="view_workshop_vehicle_history_form" model="ir.ui.view">
+            <field name="name">view.workshop.vehicle.history.form</field>
+            <field name="model">workshop.vehicle.history</field>
+            <field name="arch" type="xml">
+                <form create="false">
+                    <sheet>
+                        <separator string="Información del registro"/>
+                        <group>
+                            <field name="x_vehicle_id" placeholder="Ej: Seleccionar vehículo del cliente…"/>
+                            <field name="x_repair_id" placeholder="Ej: Seleccionar reparación asociada…"/>
+                        </group>
+                        <group>
+                            <group>
+                                <field name="date" placeholder="Ej: 04/03/2026"/>
+                                <field name="x_mileage"  placeholder="Ej: 125.000"/>
+                            </group>
+                        <separator string="Descripción"/>
+                            <group>
+                                <field name="description" placeholder="Ej: Cambio de aceite y filtro"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+        <record id="action_workshop_vehicle_history" model="ir.actions.act_window">
+            <field name="name">Historial de vehículos</field>
+            <field name="res_model">workshop.vehicle.history</field>
+            <field name="view_mode">tree,form</field>
+        </record>
+    </data>
+</odoo>

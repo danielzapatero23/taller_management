@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Quitamos el boton de 'Iniciar Plan' (Launch Plan) que no se usa en el taller -->
+        <!-- Usamos el xpath al primer boton del header que sea de tipo accion -->
+        <record id="view_employee_form_inherit_taller" model="ir.ui.view">
+            <field name="name">hr.employee.form.inherit.taller</field>
+            <field name="model">hr.employee</field>
+            <field name="inherit_id" ref="hr.view_employee_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//header/button[@type='action']" position="attributes">
+                    <attribute name="invisible">1</attribute>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>

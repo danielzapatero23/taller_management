@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- vistas de las marcas -->
+    <record id="view_workshop_brand_tree" model="ir.ui.view">
+        <field name="name">workshop.brand.tree</field>
+        <field name="model">workshop.brand</field>
+        <field name="arch" type="xml">
+            <tree string="Marcas" create="false" edit="false" delete="false">
+                <field name="name" string="Marca"/>
+                <field name="x_model_count" string="Nº Modelos" widget="integer"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_workshop_brand_form" model="ir.ui.view">
+        <field name="name">workshop.brand.form</field>
+        <field name="model">workshop.brand</field>
+        <field name="arch" type="xml">
+            <form string="Marca" create="false" edit="false" delete="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                        <h4 class="text-muted">
+                            <field name="x_model_count" readonly="1"/> modelos disponibles
+                        </h4>
+                    </div>
+                    <separator string="Modelos"/>
+                    <field name="x_model_ids" nolabel="1"
+                           options="{'no_create': True, 'no_delete': True}"
+                           readonly="1">
+                        <tree string="Modelos" create="false" edit="false" delete="false">
+                            <field name="name" string="Modelo"/>
+                        </tree>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- vistas de los modelos -->
+    <record id="view_workshop_model_form" model="ir.ui.view">
+        <field name="name">workshop.model.form</field>
+        <field name="model">workshop.model</field>
+        <field name="arch" type="xml">
+            <form string="Modelo" create="false" edit="false" delete="false">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Nombre del Modelo"
+                               class="text-muted" style="font-size:0.9em;"/>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Fabricante">
+                            <field name="x_brand_id" readonly="1" string="Marca"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- accion y menu -->
+    <record id="action_workshop_brand" model="ir.actions.act_window">
+        <field name="name">Marcas</field>
+        <field name="res_model">workshop.brand</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+</odoo>

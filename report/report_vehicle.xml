@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- esto es para que el pdf del coche se pueda imprimir -->
+        <record id="action_report_workshop_vehicle" model="ir.actions.report">
+            <field name="name">Ficha de Vehículo</field>
+            <field name="model">workshop.vehicle</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">taller_management.report_workshop_vehicle_template</field>
+            <field name="report_file">taller_management.report_workshop_vehicle_template</field>
+            <field name="print_report_name">'Ficha_Vehiculo_%s' % (object.x_license_plate)</field>
+            <field name="binding_model_id" ref="model_workshop_vehicle"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- aqui esta el diseño de como se ve la hoja del coche -->
+        <template id="report_workshop_vehicle_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="doc">
+                    <t t-set="doc" t-value="doc.with_context(lang=doc.x_owner_id.lang or 'es_ES')"/>
+                    <t t-call="web.external_layout">
+                        <div class="page">
+                            <div class="oe_structure"/>
+                            <div class="row">
+                                <div class="col-12 text-center mb-4">
+                                    <h2 style="color:#2a3f54; border-bottom: 2px solid #2a3f54; padding-bottom: 5px;">
+                                        <strong>FICHA DE VEHÍCULO</strong>
+                                    </h2>
+                                </div>
+                            </div>
+                            <div class="row align-items-center">
+                                <div class="col-8">
+                                    <h2>Ficha del Vehículo: <span t-field="doc.x_license_plate"/></h2>
+                                    <h4>
+                                        <span t-field="doc.x_brand_id.name"/> <span t-field="doc.x_model_id.name"/> 
+                                        <t t-if="doc.x_year">(<span t-field="doc.x_year"/>)</t>
+                                    </h4>
+                                </div>
+                                <div class="col-4 text-end">
+                                    <t t-if="doc.image_1920">
+                                        <img t-att-src="image_data_uri(doc.image_1920)" style="max-height: 150px; border-radius: 8px;" alt="Vehicle Image"/>
+                                    </t>
+                                </div>
+                            </div>
+                            
+                            <hr/>
+
+                            <div class="row mt-4">
+                                <div class="col-6">
+                                    <h4>Datos Técnicos</h4>
+                                    <table class="table table-sm borderless">
+                                        <tr><td><strong>VIN:</strong></td><td><span t-field="doc.x_vin"/></td></tr>
+                                        <tr><td><strong>Combustible:</strong></td><td><span t-field="doc.x_fuel_type"/></td></tr>
+                                        <tr><td><strong>Color:</strong></td><td><span t-field="doc.color"/></td></tr>
+                                        <tr><td><strong>Kilometraje Actual:</strong></td><td><span t-field="doc.x_mileage"/> km</td></tr>
+                                    </table>
+                                </div>
+                                <div class="col-6">
+                                    <h4>Propietario Actual</h4>
+                                    <p>
+                                        <strong>Nombre: </strong> <span t-field="doc.x_owner_id.name"/><br/>
+                                        <strong>Teléfono: </strong> <span t-field="doc.x_owner_id.phone"/><br/>
+                                        <strong>Email: </strong> <span t-field="doc.x_owner_id.email"/>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <br/>
+                            <h4>Historial de Reparaciones</h4>
+                            <t t-if="doc.x_repair_ids">
+                                <table class="table table-sm o_main_table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Referencia</th>
+                                            <th>Fecha Entrada</th>
+                                            <th>Estado</th>
+                                            <th>Mecánico</th>
+                                            <th class="text-end">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="doc.x_repair_ids" t-as="repair">
+                                            <tr>
+                                                <td><span t-field="repair.name"/></td>
+                                                <td><span t-field="repair.x_entry_date"/></td>
+                                                <td><span t-field="repair.state"/></td>
+                                                <td><span t-field="repair.x_mechanic_id.name"/></td>
+                                                <td class="text-end"><span t-field="repair.x_total_amount" t-options='{"widget": "monetary", "display_currency": doc.env.company.currency_id}'/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </t>
+                            <t t-else="">
+                                <p class="text-muted">No hay reparaciones registradas para este vehículo.</p>
+                            </t>
+
+                            <br/>
+                            <h4>Historial General de Eventos</h4>
+                            <t t-if="doc.x_history_ids">
+                                <table class="table table-sm o_main_table">
+                                    <thead>
+                                        <tr>
+                                            <th>Fecha</th>
+                                            <th>Tipo de Evento</th>
+                                            <th>Descripción</th>
+                                            <th>Kilometraje</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="doc.x_history_ids" t-as="history">
+                                            <tr>
+                                                <td><span t-field="history.date"/></td>
+                                                <td><span t-field="history.x_event_type"/></td>
+                                                <td><span t-field="history.description"/></td>
+                                                <td><span t-field="history.x_mileage"/> km</td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </t>
+                            <t t-else="">
+                                <p class="text-muted">No hay eventos adicionales registrados.</p>
+                            </t>
+
+                            <div class="oe_structure"/>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+    </data>
+</odoo>

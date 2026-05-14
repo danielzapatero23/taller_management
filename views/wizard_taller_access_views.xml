@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_wizard_taller_access_form" model="ir.ui.view">
+            <field name="name">wizard.taller.access.form</field>
+            <field name="model">wizard.taller.access</field>
+            <field name="arch" type="xml">
+                <form string="Acceso Controlado al Taller" class="o_hr_attendance_kiosk_mode">
+                    <div class="text-center p-3">
+                        <field name="x_is_checked_in" invisible="1"/>
+                        <field name="x_employee_id" invisible="1"/>
+                        
+                        <!-- Status: OUT (Compact) -->
+                        <div invisible="x_is_checked_in" class="mb-3">
+                            <i class="fa fa-sign-out text-danger shadow-sm rounded-circle p-3 mb-2" 
+                               style="font-size: 50px; background-color: #fff5f5; width: 100px; height: 100px; line-height: 70px;"/>
+                            <h3 class="fw-bold m-0">Fuera de Servicio</h3>
+                            <p class="text-muted small">Debes fichar entrada para acceder.</p>
+                        </div>
+                        
+                        <!-- Status: IN (Compact) -->
+                        <div invisible="not x_is_checked_in" class="mb-3">
+                            <i class="fa fa-check-circle text-success shadow-sm rounded-circle p-3 mb-2" 
+                               style="font-size: 50px; background-color: #f6ffed; width: 100px; height: 100px; line-height: 70px;"/>
+                            <h3 class="fw-bold m-0 text-success">Dentro del Taller</h3>
+                            <p class="text-muted small">Ya tienes un fichaje activo.</p>
+                        </div>
+
+                        <!-- Employee Info (Clean & Simple) -->
+                        <div class="mb-4">
+                            <div class="text-muted small fw-bold mb-1" style="letter-spacing: 1px;">USUARIO ACTIVO</div>
+                            <div class="d-flex align-items-center justify-content-center">
+                                <i class="fa fa-user-circle-o text-primary me-2" style="font-size: 24px;"/>
+                                <field name="x_employee_name" readonly="1" class="fw-bold text-dark fs-4 m-0"/>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 col-lg-10 mx-auto">
+                            <!-- Boton Principal para Entrar -->
+                            <button name="action_fichar_y_entrar" type="object" 
+                                    string="Fichar Entrada y Acceder" 
+                                    class="btn btn-primary py-2 rounded fw-bold shadow-sm" 
+                                    invisible="x_is_checked_in"
+                                    icon="fa-play"/>
+                                    
+                            <!-- Boton para ir al taller si ya esta fichado -->
+                            <button name="action_fichar_y_entrar" type="object" 
+                                    string="Ir al Taller" 
+                                    class="btn btn-success py-2 rounded fw-bold shadow-sm" 
+                                    invisible="not x_is_checked_in"
+                                    icon="fa-arrow-right"/>
+                                    
+                            <!-- Boton de Salida -->
+                            <button name="action_fichar_salida" type="object" 
+                                    string="Fichar Salida" 
+                                    class="btn btn-outline-danger py-2 rounded fw-bold" 
+                                    invisible="not x_is_checked_in"
+                                    icon="fa-stop"/>
+                        </div>
+                    </div>
+                    <footer class="mt-2">
+                        <button special="cancel" string="Cerrar" class="btn-link text-muted p-0"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_wizard_taller_access" model="ir.actions.act_window">
+            <field name="name">Entrar al Taller</field>
+            <field name="res_model">wizard.taller.access</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
+
+        <menuitem id="menu_hr_attendance_workshop_access"
+            name="Entrar al Taller"
+            parent="hr_attendance.menu_hr_attendance_root"
+            action="action_wizard_taller_access"
+            sequence="10"/>
+
+    </data>
+</odoo>

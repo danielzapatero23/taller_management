@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- este es el correo para avisar de la cita -->
+        <record id="mail_template_appointment_reminder" model="mail.template">
+            <field name="name">Taller: Recordatorio de Cita</field>
+            <field name="model_id" ref="taller_management.model_workshop_appointment"/>
+            <field name="subject">Recordatorio: Tu cita en el taller es mañana</field>
+            <field name="email_from">{{ (object.env.company.email or '') }}</field>
+            <field name="email_to">{{ object.x_partner_id.email }}</field>
+            <field name="lang">{{ object.x_partner_id.lang }}</field>
+            <field name="body_html" type="html">
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;">
+
+                    <!-- Cabecera -->
+                    <div style="background-color: #008080; padding: 24px 32px;">
+                        <h1 style="color: #ffffff; margin: 0; font-size: 22px;">🔧 Recordatorio de Cita</h1>
+                        <p style="color: #cceaea; margin: 4px 0 0 0; font-size: 14px;">Taller Mecánico</p>
+                    </div>
+
+                    <!-- Cuerpo -->
+                    <div style="padding: 28px 32px; background: #ffffff;">
+                        <p style="font-size: 16px; color: #333;">
+                            Hola, <strong><t t-out="object.x_partner_id.name"/></strong>
+                        </p>
+                        <p style="color: #555;">
+                            Te recordamos que tienes una cita programada para <strong>mañana</strong>:
+                        </p>
+
+                        <!-- Tarjeta de datos -->
+                        <table style="width:100%; border-collapse: collapse; margin: 16px 0; background: #f9f9f9; border-radius: 6px;">
+                            <tr>
+                                <td style="padding: 10px 16px; color: #666; font-size: 13px; width: 40%;">📅 Fecha y hora</td>
+                                <td style="padding: 10px 16px; font-weight: bold; color: #222;">
+                                    <t t-out="object.x_date_appointment"/>
+                                </td>
+                            </tr>
+                            <tr style="background: #f0f0f0;">
+                                <td style="padding: 10px 16px; color: #666; font-size: 13px;">🚗 Vehículo</td>
+                                <td style="padding: 10px 16px; font-weight: bold; color: #222;">
+                                    <t t-out="object.x_vehicle_id.display_name"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px 16px; color: #666; font-size: 13px;">🔧 Tipo de servicio</td>
+                                <td style="padding: 10px 16px; font-weight: bold; color: #222;">
+                                    <t t-out="object.x_service_type"/>
+                                </td>
+                            </tr>
+                            <tr style="background: #f0f0f0;">
+                                <td style="padding: 10px 16px; color: #666; font-size: 13px;">📋 Referencia</td>
+                                <td style="padding: 10px 16px; font-weight: bold; color: #222;">
+                                    <t t-out="object.name"/>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <t t-if="object.x_notes">
+                            <p style="color: #555; font-size: 14px; margin-top: 8px;">
+                                <strong>Observaciones:</strong> <t t-out="object.x_notes"/>
+                            </p>
+                        </t>
+
+                        <p style="color: #777; font-size: 13px; margin-top: 24px;">
+                            Si necesitas cambiar o cancelar la cita, contacta con nosotros lo antes posible.
+                        </p>
+                    </div>
+
+                    <!-- Pie -->
+                    <div style="background-color: #f5f5f5; padding: 16px 32px; text-align: center; border-top: 1px solid #e0e0e0;">
+                        <p style="color: #999; font-size: 12px; margin: 0;">
+                            Este mensaje ha sido generado automáticamente por el sistema de gestión del taller.
+                        </p>
+                    </div>
+                </div>
+            </field>
+        </record>
+
+    </data>
+</odoo>

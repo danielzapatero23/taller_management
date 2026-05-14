@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="view_wizard_vehicle_form" model="ir.ui.view">
+            <field name="name">wizard.vehicle.form</field>
+            <field name="model">wizard.vehicle</field>
+            <field name="arch" type="xml">
+                <form string="Asistente de Nuevo Vehículo">
+                    <header>
+                        <field name="x_step" widget="statusbar" statusbar_visible="1,2"/>
+                    </header>
+                    <sheet>
+                        
+                        <!-- paso 1 elegir dueño -->
+                        <div invisible="x_step != '1'">
+                            <h2 class="text-primary mt-2 mb-4">Seleccionar Propietario</h2>
+                            <group>
+                                <field name="x_client_action" widget="radio" options="{'horizontal': true}"/>
+                            </group>
+                            
+                            <group invisible="x_client_action != 'existing'" class="mt-4">
+                                <field name="x_partner_id" required="0" placeholder="Busca el nombre del cliente..."/>
+                            </group>
+                            
+                            <group invisible="x_client_action != 'new'" class="mt-4">
+                                <group>
+                                    <field name="x_new_partner_name" placeholder="Ej: Juan Perez"/>
+                                    <field name="x_new_partner_phone" placeholder="Ej: 612345678"/>
+                                </group>
+                                <group>
+                                    <field name="x_new_partner_email" placeholder="Ej: cliente@email.com"/>
+                                </group>
+                            </group>
+                        </div>
+
+                        <!-- paso 2 datos del coche -->
+                        <div invisible="x_step != '2'">
+                            <h2 class="text-primary mt-2 mb-4">Datos del Vehículo</h2>
+                            <group class="mt-4">
+                                <group>
+                                    <field name="x_license_plate" placeholder="Ej: 1234ABC"/>
+                                    <field name="x_vin" placeholder="Ej: WBA000000000"/>
+                                    <field name="x_brand_id" placeholder="Ej: TOYOTA"/>
+                                    <field name="x_model_id" placeholder="Ej: Corolla" domain="[('x_brand_id', '=', x_brand_id)]"/>
+                                </group>
+                                <group>
+                                    <field name="x_year" placeholder="Ej: 2021"/>
+                                    <field name="x_fuel_type"/>
+                                    <field name="color" placeholder="Ej: Blanco"/>
+                                    <field name="x_mileage" placeholder="Ej: 45000"/>
+                                </group>
+                            </group>
+                        </div>
+
+                    </sheet>
+
+                    <footer>
+                        <button name="action_prev_step" type="object" string="Atrás" class="btn-secondary" invisible="x_step == '1'"/>
+                        <button name="action_next_step" type="object" string="Siguiente" class="btn-primary" invisible="x_step == '2'"/>
+                        <button name="action_create_vehicle" type="object" string="Registrar Vehículo" class="btn-primary" invisible="x_step != '2'"/>
+                        <button special="cancel" string="Cancelar" class="btn-secondary"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_wizard_vehicle" model="ir.actions.act_window">
+            <field name="name">Registrar Vehículo</field>
+            <field name="res_model">wizard.vehicle</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
+
+    </data>
+</odoo>

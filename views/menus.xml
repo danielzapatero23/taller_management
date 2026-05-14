@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Root Menu -->
+        <menuitem id="menu_workshop_vehicle_root" 
+                  name="Taller" 
+                  web_icon="taller_management,static/description/icon.png" 
+                  action="action_workshop_appointment" 
+                  sequence="10"/>
+
+        <!-- Operaciones / Registro Rápido -->
+        <menuitem id="menu_operaciones_root"
+                  name="Registro"
+                  parent="menu_workshop_vehicle_root"
+                  sequence="10"/>
+
+        <menuitem id="menu_wizard_appointment"
+                  name="Nueva Cita"
+                  parent="menu_operaciones_root"
+                  action="action_wizard_appointment"
+                  sequence="1"/>
+
+        <menuitem id="menu_wizard_vehicle"
+                  name="Registrar Vehículo"
+                  parent="menu_operaciones_root"
+                  action="action_wizard_vehicle"
+                  sequence="2"/>
+
+        <menuitem id="menu_wizard_history"
+                  name="Añadir Historial"
+                  parent="menu_operaciones_root"
+                  action="action_wizard_history"
+                  sequence="3"/>
+
+        <!-- Menús Principales -->
+        <menuitem id="menu_workshop_vehicle"
+                  name="Vehiculos"
+                  parent="menu_workshop_vehicle_root"
+                  action="action_workshop_vehicle"
+                  sequence="20"/>
+
+        <menuitem id="menu_appointment_repair"
+                  name="Citas"
+                  parent="menu_workshop_vehicle_root"
+                  action="action_workshop_appointment"
+                  sequence="30"/>
+
+        <menuitem id="menu_workshop_repair"
+                  name="Reparaciones"
+                  parent="menu_workshop_vehicle_root"
+                  action="action_workshop_repair"
+                  sequence="40"/>
+
+        <menuitem id="menu_workshop_vehicle_history"
+                  name="Historial"
+                  parent="menu_workshop_vehicle_root"
+                  action="action_workshop_vehicle_history"
+                  sequence="50"/>
+
+        <menuitem id="menu_workshop_brand"
+                  name="Marcas / Modelos"
+                  parent="menu_workshop_vehicle_root"
+                  action="action_workshop_brand"
+                  sequence="60"/>
+
+        <!-- Informes y Dashboard -->
+        <menuitem id="menu_workshop_reports"
+                  name="Informes"
+                  parent="menu_workshop_vehicle_root"
+                  sequence="99"/>
+
+        <menuitem id="menu_workshop_dashboard"
+                  name="Dashboard"
+                  parent="menu_workshop_reports"
+                  action="action_workshop_dashboard"
+                  sequence="10"/>
+    </data>
+</odoo>

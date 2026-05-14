@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_workshop_repair_line_tree" model="ir.ui.view">
+        <field name="name">workshop.repair.line.tree</field>
+        <field name="model">workshop.repair.line</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="x_line_type"/>
+                <field name="x_product_id"/>
+                <field name="description"/>
+                <field name="x_quantity"/>
+                <field name="x_price_unit"/>
+                <field name="x_subtotal"/>
+                <field name="x_mechanic_id"/>
+                <field name="x_hours"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_workshop_repair_line_form" model="ir.ui.view">
+        <field name="name">workshop.repair.line.form</field>
+        <field name="model">workshop.repair.line</field>
+        <field name="arch" type="xml">
+            <form string="Línea de reparación">
+                <sheet>
+
+                    <separator string="Información del trabajo"/>
+                    <group>
+                        <group>
+                            <field name="x_line_type"/>
+                            <field name="x_product_id" placeholder="Buscar recambio o servicio…"/>
+                        </group>
+
+                        <group>
+                            <field name="description" placeholder="Ej: Cambio de aceite y filtro"/>
+                        </group>
+                    </group>
+                    <separator string="Datos económicos"/>
+                    <group>
+                        <group>
+                            <field name="x_quantity"/>
+                            <field name="x_price_unit"/>
+                        </group>
+
+                        <group>
+                            <field name="x_subtotal" readonly="1"/>
+                        </group>
+                    </group>
+                    <separator string="Mano de obra"/>
+                    <group>
+                        <group>
+                            <field name="x_mechanic_id"/>
+                        </group>
+
+                        <group>
+                            <field name="x_hours" placeholder="Ej: 1.5"/>
+                        </group>
+                    </group>
+                    <separator string="Observaciones"/>
+                    <group>
+                        <field name="x_note" placeholder="Ej: Tornillos muy oxidados, revisar en próxima visita"/>
+                    </group>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>

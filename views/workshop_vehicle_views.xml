@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_workshop_vehicle_tree" model="ir.ui.view">
+            <field name="name">view.workshop.vehicle.tree</field>
+            <field name="model">workshop.vehicle</field>
+            <field name="arch" type="xml">
+                <tree create="false" decoration-bf="x_license_plate">
+                    <field name="x_license_plate" decoration-bf="1"/>
+                    <field name="x_brand_id"/>
+                    <field name="x_model_id"/>
+                    <field name="x_year"/>
+                    <field name="x_owner_id" decoration-it="1"/>
+                    <field name="x_mileage" decoration-bf="1"/>
+                    <field name="x_fuel_type" widget="badge" decoration-info="x_fuel_type == 'electric'" decoration-warning="x_fuel_type == 'hybrid'"/>
+                </tree>
+            </field>
+        </record>
+
+        <record id="view_workshop_vehicle_form" model="ir.ui.view">
+            <field name="name">view.workshop.vehicle.form</field>
+            <field name="model">workshop.vehicle</field>
+            <field name="arch" type="xml">
+                <form create="false">
+                    <header>
+                        <button name="%(taller_management.action_report_workshop_vehicle)d" type="action" 
+                                string="Imprimir Ficha" class="btn-secondary" icon="fa-print"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="action_view_appointments" type="object" class="oe_stat_button" icon="fa-calendar">
+                                <field name="x_appointment_count" widget="statinfo" string="Citas"/>
+                            </button>
+                            <button name="action_view_repairs" type="object" class="oe_stat_button" icon="fa-wrench">
+                                <field name="x_repair_count" widget="statinfo" string="Reparaciones"/>
+                            </button>
+                        </div>
+                        <field name="image_1920" widget="image" class="oe_avatar"/>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="x_license_plate" placeholder="Ej: 1234ABC"/>
+                            </h1>
+                        </div>
+
+                        <separator string="Informacion del vehiculo"/>
+                        <group>
+                            <group>
+                                <field name="x_brand_id" placeholder="Ej: TOYOTA" options="{'no_open': True}"/>
+                                <field name="x_model_id" placeholder="Ej: Corolla" domain="[('x_brand_id', '=', x_brand_id)]" options="{'no_open': True}"/>
+                                <field name="x_year" placeholder="Ej: 2020"/>
+                            </group>
+                            <group>
+                                <field name="x_fuel_type"/>
+                                <field name="x_mileage" placeholder="Ej: 125000"/>
+                                <field name="color" placeholder="Ej: Negro"/>
+                                <field name="x_vin" placeholder="Ej: WBA1234567890ABC"/>
+                            </group>
+                        </group>
+
+                        <separator string="Propietario"/>
+                        <group>
+                            <field name="x_owner_id" options="{'no_open': True}"/>
+                        </group>
+
+                        <separator string="Observaciones"/>
+                        <group>
+                            <field name="x_note" placeholder="Ej: Vehiculo con historial de mantenimiento completo"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_workshop_vehicle" model="ir.actions.act_window">
+            <field name="name">Vehiculos</field>
+            <field name="res_model">workshop.vehicle</field>
+            <field name="view_mode">tree,form</field>
+        </record>
+
+    </data>
+</odoo>

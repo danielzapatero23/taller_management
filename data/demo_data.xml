@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Llamada al metodo de python para crear datos demo de forma segura -->
+        <function model="workshop.repair" name="_populate_workshop_demo_data"/>
+    </data>
+</odoo>

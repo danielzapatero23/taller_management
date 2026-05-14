@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- accion para poder imprimir el resguardo -->
+        <record id="action_report_workshop_repair" model="ir.actions.report">
+            <field name="name">Resguardo de Reparación</field>
+            <field name="model">workshop.repair</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">taller_management.report_workshop_repair_template</field>
+            <field name="report_file">taller_management.report_workshop_repair_template</field>
+            <field name="print_report_name">'Resguardo_Reparacion_%s' % (object.name)</field>
+            <field name="binding_model_id" ref="model_workshop_repair"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- diseño del pdf del resguardo -->
+        <template id="report_workshop_repair_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="doc">
+                    <t t-set="doc" t-value="doc.with_context(lang=doc.x_partner_id.lang or 'es_ES')"/>
+                    <t t-call="web.external_layout">
+                        <div class="page">
+                            <div class="oe_structure"/>
+                            <div class="row">
+                                <div class="col-12 text-center mb-4">
+                                    <h2 style="color:#2a3f54; border-bottom: 2px solid #2a3f54; padding-bottom: 5px;">
+                                        <strong>FACTURA / RESGUARDO DE REPARACIÓN</strong>
+                                    </h2>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-6">
+                                    <h3><strong>Orden de Reparación: <span t-field="doc.name"/></strong></h3>
+                                    <p>
+                                        <strong>Estado: </strong> <span t-field="doc.state"/><br/>
+                                        <strong>Fecha de Entrada: </strong> <span t-field="doc.x_entry_date"/><br/>
+                                        <strong>Fecha Prevista: </strong> <span t-field="doc.x_expected_delivery_date"/><br/>
+                                        <strong>Mecánico Asignado: </strong> <span t-field="doc.x_mechanic_id"/>
+                                    </p>
+                                </div>
+                                <div class="col-6 text-end">
+                                    <t t-if="doc.x_vehicle_image">
+                                        <img t-att-src="image_data_uri(doc.x_vehicle_image)" style="max-height: 120px;" alt="Vehicle Image"/>
+                                    </t>
+                                </div>
+                            </div>
+                            
+                            <hr/>
+
+                            <div class="row mt-4">
+                                <div class="col-6">
+                                    <h4>Datos del Cliente</h4>
+                                    <p>
+                                        <strong>Nombre: </strong> <span t-field="doc.x_partner_id.name"/><br/>
+                                        <strong>Teléfono: </strong> <span t-field="doc.x_partner_id.phone"/><br/>
+                                        <strong>Email: </strong> <span t-field="doc.x_partner_id.email"/>
+                                    </p>
+                                </div>
+                                <div class="col-6">
+                                    <h4>Datos del Vehículo</h4>
+                                    <p>
+                                        <strong>Marca: </strong> <span t-field="doc.x_vehicle_id.x_brand_id.name"/><br/>
+                                        <strong>Modelo: </strong> <span t-field="doc.x_vehicle_id.x_model_id.name"/><br/>
+                                        <strong>Matrícula: </strong> <span t-field="doc.x_vehicle_id.x_license_plate"/><br/>
+                                        <strong>Kilometraje In: </strong> <span t-field="doc.x_mileage_in"/>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <br/>
+                            <h4>Detalle de Trabajos y Recambios</h4>
+                            <table class="table table-sm o_main_table">
+                                <thead>
+                                    <tr>
+                                        <th>Tipo</th>
+                                        <th>Descripción</th>
+                                        <th class="text-end">Cantidad</th>
+                                        <th class="text-end">Precio Unit.</th>
+                                        <th class="text-end">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="doc.x_line_ids" t-as="line">
+                                        <tr>
+                                            <td><span t-field="line.x_line_type"/></td>
+                                            <td>
+                                                <t t-if="line.x_product_id">
+                                                    [<span t-field="line.x_product_id.default_code"/>] <span t-field="line.x_product_id.name"/>
+                                                </t>
+                                                <t t-else="">
+                                                    <span t-field="line.description"/>
+                                                </t>
+                                            </td>
+                                            <td class="text-end"><span t-field="line.x_quantity"/></td>
+                                            <td class="text-end"><span t-field="line.x_price_unit" t-options='{"widget": "monetary", "display_currency": doc.env.company.currency_id}'/></td>
+                                            <td class="text-end"><span t-field="line.x_subtotal" t-options='{"widget": "monetary", "display_currency": doc.env.company.currency_id}'/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                            <div class="row justify-content-end">
+                                <div class="col-4">
+                                    <table class="table table-sm">
+                                        <tr class="border-black o_total">
+                                            <td><strong>Total</strong></td>
+                                            <td class="text-end">
+                                                <strong><span t-field="doc.x_total_amount" t-options='{"widget": "monetary", "display_currency": doc.env.company.currency_id}'/></strong>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+
+                             <t t-if="doc.x_note">
+                                <br/>
+                                <h4>Observaciones / Notas del Cliente</h4>
+                                <p><span t-field="doc.x_note"/></p>
+                            </t>
+
+                            <div class="mt-5" style="font-size: 0.8rem; color: #666; border-top: 1px solid #ccc; padding-top: 10px;">
+                                <p><strong>CLÁUSULAS LEGALES Y CONDICIONES:</strong></p>
+                                <ol>
+                                    <li><strong>Garantía:</strong> Todas las reparaciones tienen una garantía de 3 meses o 2.000 km recorridos, según lo estipulado por ley.</li>
+                                    <li><strong>Resguardo de depósito:</strong> Este documento acredita la entrega del vehículo para su reparación. El taller no se hace responsable de los objetos de valor dejados en el interior.</li>
+                                    <li><strong>Presupuesto:</strong> El cliente tiene derecho a un presupuesto previo por escrito. En caso de renuncia, se cobrarán las horas de diagnóstico.</li>
+                                    <li><strong>Recogida:</strong> Pasados 3 días de la notificación de reparación finalizada, se cobrarán gastos de estancia y custodia.</li>
+                                </ol>
+                                <div class="row mt-4">
+                                    <div class="col-6 text-center">
+                                        <br/><br/><br/>
+                                        <p style="border-top: 1px solid #000; width: 80%; margin: 0 auto;">Firma del Cliente</p>
+                                    </div>
+                                    <div class="col-6 text-center">
+                                        <br/><br/><br/>
+                                        <p style="border-top: 1px solid #000; width: 80%; margin: 0 auto;">Sello y Firma del Taller</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="oe_structure"/>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+    </data>
+</odoo>
