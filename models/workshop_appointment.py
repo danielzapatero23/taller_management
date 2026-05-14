@@ -167,7 +167,7 @@ class WorkshopAppointment(models.Model):
                     # si no tiene email, pongo una nota en el programa para que lo sepamos
                     appointment.message_post(
                         body=_(
-                            "⏰ <b>Recordatorio automático:</b> La cita está programada para mañana "
+                            "<b>Recordatorio automático:</b> La cita está programada para mañana "
                             "(<b>%s</b>). "
                             "El cliente <b>%s</b> no tiene email registrado; "
                             "se recomienda contactarle por teléfono."
@@ -204,7 +204,7 @@ class WorkshopAppointment(models.Model):
             expired.write({'state': 'done'})
             for appointment in expired:
                 appointment.message_post(
-                    body=_("✅ Cita marcada como <b>Realizada</b> automáticamente por el sistema."),
+                    body=_("Cita marcada como <b>Realizada</b> automáticamente por el sistema."),
                     message_type='comment',
                     subtype_xmlid='mail.mt_note',
                 )

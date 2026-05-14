@@ -144,21 +144,21 @@ class WorkshopRepair(models.Model):
 
     # botones para ir cambiando el estado de la reparacion de forma profesional
     def action_draft(self):
-        self.message_post(body="🔄 Estado cambiado a <b>Borrador</b>")
+        self.message_post(body="Estado cambiado a <b>Borrador</b>")
         self.write({'state': 'draft'})
 
     def action_diagnosis(self):
-        self.message_post(body="🔍 Iniciando <b>Diagnóstico</b> del vehículo")
+        self.message_post(body="Iniciando <b>Diagnóstico</b> del vehículo")
         self.write({'state': 'diagnosis'})
 
     def action_presupuesto(self):
-        self.message_post(body="📋 <b>Presupuesto enviado al cliente</b> para aprobación.")
+        self.message_post(body="<b>Presupuesto enviado al cliente</b> para aprobación.")
         self.write({'state': 'presupuesto'})
 
     def action_approve_presupuesto(self):
         # Al aprobar el presupuesto, notificar al cliente si tiene email
         for rec in self:
-            rec.message_post(body="✅ <b>Presupuesto aprobado.</b> Se inicia la reparación.")
+            rec.message_post(body="<b>Presupuesto aprobado.</b> Se inicia la reparación.")
             if rec.x_partner_id.email:
                 rec.message_post(
                     body=_(
@@ -179,18 +179,18 @@ class WorkshopRepair(models.Model):
 
     def action_waiting_parts(self):
         # si no tenemos las piezas, lo dejamos en espera
-        self.message_post(body="📦 Vehículo en espera de <b>Recambios</b>")
+        self.message_post(body="Vehículo en espera de <b>Recambios</b>")
         self.write({'state': 'waiting_parts'})
 
     def action_in_progress(self):
-        self.message_post(body="🛠️ Reparación iniciada y <b>En Progreso</b>")
+        self.message_post(body="Reparación iniciada y <b>En Progreso</b>")
         self.write({'state': 'in_progress'})
         self._warn_low_stock()
 
     def action_done(self):
         self.write({'state': 'done'})
         for record in self:
-            record.message_post(body="✅ Reparación <b>Finalizada</b>. Pendiente de entrega.")
+            record.message_post(body="Reparación <b>Finalizada</b>. Pendiente de entrega.")
             if record.x_appointment_id:
                 record.x_appointment_id.action_done()
             # Notificar al cliente que el vehículo está listo
@@ -223,7 +223,7 @@ class WorkshopRepair(models.Model):
                 'state': 'delivered',
                 'x_delivery_date': fields.Date.today(),
             })
-            record.message_post(body="🚗 Vehículo <b>Entregado</b> al cliente.")
+            record.message_post(body="Vehículo <b>Entregado</b> al cliente.")
 
             # Actualizar kilometraje del vehículo con los km de salida
             if km_salida and km_salida > record.x_vehicle_id.x_mileage:
@@ -244,7 +244,7 @@ class WorkshopRepair(models.Model):
 
     def action_cancelled(self):
         # si al final no se hace nada, se cancela y listo
-        self.message_post(body="❌ Reparación <b>Cancelada</b>")
+        self.message_post(body="Reparación <b>Cancelada</b>")
         self.write({'state': 'cancelled'})
 
     # coge la orden de trabajo actual y me crea una factura borrador en el modulo de account
@@ -347,7 +347,7 @@ class WorkshopRepair(models.Model):
             if warnings:
                 record.message_post(
                     body=_(
-                        "⚠️ <b>Aviso de stock:</b> Los siguientes recambios tienen "
+                        "<b>Aviso de stock:</b> Los siguientes recambios tienen "
                         "existencias insuficientes:<br/>"
                     ) + "<br/>".join(warnings),
                     message_type='comment',
