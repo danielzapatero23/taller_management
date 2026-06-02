@@ -24,7 +24,7 @@
                 <form>
                     <header>
                         <field name="state" widget="statusbar"
-                               statusbar_visible="draft,diagnosis,presupuesto,in_progress,done,delivered"/>
+                               statusbar_visible="draft,diagnosis,presupuesto,waiting_parts,in_progress,done,delivered"/>
 
                         <!-- Acciones secundarias -->
                         <button name="%(taller_management.action_report_workshop_repair)d" type="action"
@@ -49,7 +49,7 @@
 
                         <button name="action_waiting_parts" type="object" string="Esperar Piezas"
                                 class="oe_highlight"
-                                invisible="state not in ('presupuesto', 'diagnosis')"/>
+                                invisible="state not in ('presupuesto', 'diagnosis', 'in_progress')"/>
                         <button name="action_in_progress" type="object" string="Iniciar Reparación"
                                 class="oe_highlight"
                                 invisible="state not in ('presupuesto', 'waiting_parts')"/>
@@ -57,6 +57,11 @@
                                 class="oe_highlight" invisible="state != 'in_progress'"/>
                         <button name="action_delivered" type="object" string="Entregar Vehículo"
                                 class="oe_highlight" invisible="state != 'done'"/>
+
+                        <!-- Compras -->
+                        <button name="action_create_purchase_order" type="object"
+                                string="Crear Pedido de Compra" class="btn-secondary" icon="fa-shopping-cart"
+                                invisible="state != 'waiting_parts'"/>
 
                         <!-- Cancelar / Borrador -->
                         <button name="action_draft" type="object" string="Volver a Borrador"
@@ -73,6 +78,7 @@
                             </button>
                         </div>
                         <div class="oe_title">
+                            <field name="x_priority" widget="priority" class="me-2"/>
                             <h1>
                                 <field name="name" readonly="1"/>
                             </h1>
@@ -90,50 +96,81 @@
                             <group>
                                 <field name="x_mechanic_id" placeholder="Asignar mecánico responsable…" options="{'no_open': True}"/>
                                 <field name="x_category"/>
+                                <field name="x_estimated_hours" string="Horas estimadas"/>
                                 <field name="x_entry_date"/>
-                                <field name="x_mileage_in"/>
-                                <field name="x_mileage_out"
-                                       invisible="state not in ('in_progress','done','delivered')"/>
                             </group>
                         </group>
 
                         <group>
                             <group>
                                 <field name="x_expected_delivery_date"/>
-                            </group>
-                            <group>
                                 <field name="x_delivery_date"/>
                             </group>
+                            <group>
+                                <field name="x_mileage_in"/>
+                                <field name="x_mileage_out"
+                                       invisible="state not in ('in_progress','done','delivered')"/>
+                                <field name="x_fuel_level" widget="radio" options="{'horizontal': true}"/>
+                            </group>
                         </group>
+
+                        <separator string="Recepción del vehículo"/>
+                        <field name="x_customer_complaint"
+                               string="Síntoma declarado por el cliente"
+                               placeholder="Describa el problema que reporta el cliente…"/>
+                        <field name="x_vehicle_entry_state"
+                               string="Estado del vehículo al entrar"
+                               placeholder="Daños visibles, nivel de aceite, accesorios presentes… (obligatorio RD 1457/1986)"/>
+
+                        <separator string="Diagnóstico técnico"
+                                   invisible="state == 'draft'"/>
+                        <field name="x_diagnosis_notes"
+                               placeholder="Diagnóstico técnico del mecánico…"
+                               invisible="state == 'draft'"/>
 
                         <separator string="Trabajos y recambios"/>
                         <field name="x_line_ids">
                             <tree editable="bottom"
                                   decoration-success="x_line_type == 'labor'"
                                   decoration-info="x_line_type == 'part'">
+                                <field name="sequence" widget="handle"/>
                                 <field name="x_line_type" widget="badge"
                                        decoration-success="x_line_type == 'labor'"
-                                       decoration-info="x_line_type == 'part'"/>
-                                <field name="x_product_id" optional="show"/>
-                                <field name="description"/>
-                                <field name="x_quantity"/>
-                                <field name="x_price_unit" widget="monetary"/>
-                                <field name="x_subtotal" readonly="1" widget="monetary"/>
+                                       decoration-info="x_line_type == 'part'"
+                                       string="Tipo"/>
+                                <field name="x_product_id"
+                                       string="Artículo del catálogo"
+                                       optional="hide"/>
+                                <field name="description"
+                                       string="Descripción del trabajo / recambio"
+                                       placeholder="Ej: Cambio de aceite 5W30 y filtro…"
+                                       required="1"/>
+                                <field name="x_quantity" string="Cant."
+                                       class="text-end" style="max-width:70px"/>
+                                <field name="x_price_unit" widget="monetary"
+                                       string="Precio unit." class="text-end"/>
+                                <field name="x_subtotal" readonly="1" widget="monetary"
+                                       string="Subtotal" class="text-end fw-bold"/>
                             </tree>
                         </field>
 
-                        <group class="oe_subtotal_footer">
+                        <group class="oe_subtotal_footer oe_right">
                             <field name="x_labor_total" readonly="1" widget="monetary"
-                                   string="Mano de obra"/>
+                                   string="Mano de obra"
+                                   invisible="x_labor_total == 0"/>
                             <field name="x_parts_total" readonly="1" widget="monetary"
-                                   string="Recambios"/>
+                                   string="Recambios"
+                                   invisible="x_parts_total == 0"/>
                             <field name="x_total_amount" readonly="1" widget="monetary"
-                                   string="Total" class="oe_subtotal_footer_separator"/></group>
+                                   string="Total"
+                                   class="oe_subtotal_footer_separator"/>
+                        </group>
 
-                        <separator string="Facturación y observaciones"/>
+                        <separator string="Facturación y garantía"/>
                         <group>
                             <group>
                                 <field name="x_invoice_id" domain="[('partner_id', '=', x_partner_id)]" options="{'no_open': True, 'no_create': True}"/>
+                                <field name="x_warranty_months" string="Garantía (meses)"/>
                             </group>
                         </group>
                         <field name="x_note" placeholder="Observaciones internas…"/>
@@ -203,23 +240,31 @@
             <field name="model">workshop.repair</field>
             <field name="arch" type="xml">
                 <search>
-                    <field name="name"/>
-                    <field name="x_partner_id"/>
-                    <field name="x_vehicle_id"/>
-                    <field name="x_mechanic_id"/>
-                    <filter string="En Progreso" name="in_progress"
-                            domain="[('state','in',['diagnosis','presupuesto','waiting_parts','in_progress'])]"/>
-                    <filter string="Terminadas" name="done"
-                            domain="[('state','in',['done','delivered'])]"/>
-                    <filter string="Sin factura" name="no_invoice"
+                    <field name="name" string="Referencia"/>
+                    <field name="x_partner_id" string="Cliente"/>
+                    <field name="x_vehicle_id" string="Vehículo"/>
+                    <field name="x_mechanic_id" string="Mecánico"/>
+                    <filter name="borrador" string="Borrador"
+                            domain="[('state','=','draft')]"/>
+                    <filter name="en_reparacion" string="En reparación"
+                            domain="[('state','=','in_progress')]"/>
+                    <filter name="terminadas" string="Terminadas"
+                            domain="[('state','=','done')]"/>
+                    <filter name="entregadas" string="Entregadas"
+                            domain="[('state','=','delivered')]"/>
+                    <filter name="urgentes" string="Urgentes"
+                            domain="[('x_priority','in',['1','2'])]"/>
+                    <filter name="sin_factura" string="Sin factura"
                             domain="[('x_invoice_id','=',False),('state','in',['done','delivered'])]"/>
                     <separator/>
+                    <filter name="hoy" string="Entrada hoy"
+                            domain="[('x_entry_date','=',context_today().strftime('%Y-%m-%d'))]"/>
                     <filter string="Este mes" name="this_month"
                             domain="[('x_entry_date','&gt;=',(context_today()).strftime('%Y-%m-01'))]"/>
                     <group expand="0" string="Agrupar por">
                         <filter string="Estado"    name="group_state"    domain="[]" context="{'group_by':'state'}"/>
-                        <filter string="Categoría" name="group_category" domain="[]" context="{'group_by':'x_category'}"/>
                         <filter string="Mecánico"  name="group_mechanic" domain="[]" context="{'group_by':'x_mechanic_id'}"/>
+                        <filter string="Categoría" name="group_category" domain="[]" context="{'group_by':'x_category'}"/>
                         <filter string="Cliente"   name="group_partner"  domain="[]" context="{'group_by':'x_partner_id'}"/>
                         <filter string="Mes"       name="group_month"    domain="[]" context="{'group_by':'x_entry_date:month'}"/>
                     </group>
@@ -227,10 +272,26 @@
             </field>
         </record>
 
+        <record id="view_workshop_repair_calendar" model="ir.ui.view">
+            <field name="name">view.workshop.repair.calendar</field>
+            <field name="model">workshop.repair</field>
+            <field name="arch" type="xml">
+                <calendar date_start="x_entry_date" date_stop="x_expected_delivery_date"
+                          string="Planificación del Taller" color="x_mechanic_id"
+                          mode="month" quick_create="false">
+                    <field name="x_partner_id"/>
+                    <field name="x_vehicle_id"/>
+                    <field name="x_mechanic_id"/>
+                    <field name="state"/>
+                    <field name="x_total_amount"/>
+                </calendar>
+            </field>
+        </record>
+
         <record id="action_workshop_repair" model="ir.actions.act_window">
             <field name="name">Reparaciones</field>
             <field name="res_model">workshop.repair</field>
-            <field name="view_mode">kanban,tree,form</field>
+            <field name="view_mode">kanban,tree,calendar,form</field>
         </record>
     </data>
 </odoo>

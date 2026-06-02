@@ -12,7 +12,6 @@
                     </header>
                     <sheet>
                         
-                        <!-- paso 1 elegir dueño -->
                         <div invisible="x_step != '1'">
                             <h2 class="text-primary mt-2 mb-4">Seleccionar Propietario</h2>
                             <group>
@@ -34,7 +33,6 @@
                             </group>
                         </div>
 
-                        <!-- paso 2 datos del coche -->
                         <div invisible="x_step != '2'">
                             <h2 class="text-primary mt-2 mb-4">Datos del Vehículo</h2>
                             <group class="mt-4">
@@ -47,7 +45,7 @@
                                 <group>
                                     <field name="x_year" placeholder="Ej: 2021"/>
                                     <field name="x_fuel_type"/>
-                                    <field name="color" placeholder="Ej: Blanco"/>
+                                    <field name="color"/>
                                     <field name="x_mileage" placeholder="Ej: 45000"/>
                                 </group>
                             </group>

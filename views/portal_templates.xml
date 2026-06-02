@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <template id="portal_my_home_repair" name="Portal My Home: Reparaciones"
+                  inherit_id="portal.portal_my_home" priority="30">
+            <xpath expr="//div[hasclass('o_portal_docs')]" position="before">
+                <t t-set="portal_service_category_enable" t-value="True"/>
+            </xpath>
+            <div id="portal_service_category" position="inside">
+                <t t-call="portal.portal_docs_entry">
+                    <t t-set="title">Mis reparaciones</t>
+                    <t t-set="text">Consulta el estado de tu vehículo en el taller</t>
+                    <t t-set="url" t-value="'/my/repairs'"/>
+                    <t t-set="placeholder_count" t-value="'repair_count'"/>
+                </t>
+            </div>
+        </template>
+
+        <!-- Lista de reparaciones -->
+        <template id="portal_my_repairs" name="Mis Reparaciones">
+            <t t-call="portal.portal_layout">
+                <t t-set="breadcrumbs_searchbar" t-value="True"/>
+
+                <t t-call="portal.portal_searchbar">
+                    <t t-set="title">Mis reparaciones</t>
+                </t>
+
+                <t t-if="not repairs">
+                    <div class="alert alert-info">
+                        No tienes reparaciones registradas.
+                    </div>
+                </t>
+
+                <t t-if="repairs">
+                    <div class="card">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead style="background:#2a3f54;color:#fff;">
+                                    <tr>
+                                        <th>Referencia</th>
+                                        <th>Vehículo</th>
+                                        <th>Fecha entrada</th>
+                                        <th>Entrega prevista</th>
+                                        <th>Estado</th>
+                                        <th class="text-end">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="repairs" t-as="repair">
+                                        <tr>
+                                            <td>
+                                                <a t-attf-href="/my/repairs/#{repair.id}">
+                                                    <strong t-field="repair.name"/>
+                                                </a>
+                                            </td>
+                                            <td>
+                                                <span t-field="repair.x_vehicle_id.x_brand_id.name"/>
+                                                <span t-field="repair.x_vehicle_id.x_model_id.name"/>
+                                                <span class="text-muted ms-1">
+                                                    (<span t-field="repair.x_vehicle_id.x_license_plate"/>)
+                                                </span>
+                                            </td>
+                                            <td><span t-field="repair.x_entry_date"/></td>
+                                            <td>
+                                                <t t-if="repair.x_expected_delivery_date">
+                                                    <span t-field="repair.x_expected_delivery_date"/>
+                                                </t>
+                                                <t t-else="">—</t>
+                                            </td>
+                                            <td>
+                                                <t t-set="badge_color" t-value="'secondary'"/>
+                                                <t t-if="repair.state == 'draft'" t-set="badge_color" t-value="'secondary'"/>
+                                                <t t-if="repair.state == 'diagnosis'" t-set="badge_color" t-value="'info'"/>
+                                                <t t-if="repair.state == 'presupuesto'" t-set="badge_color" t-value="'warning'"/>
+                                                <t t-if="repair.state == 'waiting_parts'" t-set="badge_color" t-value="'warning'"/>
+                                                <t t-if="repair.state == 'in_progress'" t-set="badge_color" t-value="'primary'"/>
+                                                <t t-if="repair.state == 'done'" t-set="badge_color" t-value="'success'"/>
+                                                <t t-if="repair.state == 'delivered'" t-set="badge_color" t-value="'success'"/>
+                                                <t t-if="repair.state == 'cancelled'" t-set="badge_color" t-value="'danger'"/>
+                                                <span t-attf-class="badge bg-#{badge_color}">
+                                                    <span t-field="repair.state"/>
+                                                </span>
+                                            </td>
+                                            <td class="text-end">
+                                                <span t-field="repair.x_total_amount"
+                                                      t-options='{"widget":"monetary","display_currency":repair.env.company.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div t-if="pager" class="o_portal_pager text-center mt-3">
+                        <t t-call="portal.pager"/>
+                    </div>
+                </t>
+            </t>
+        </template>
+
+        <!-- Detalle de una reparación -->
+        <template id="portal_repair_detail" name="Detalle de Reparación">
+            <t t-call="portal.portal_layout">
+                <t t-set="o_portal_fullwidth_alert" t-value="repair.state == 'done'"/>
+
+                <t t-if="repair.state == 'done'">
+                    <div class="alert alert-success alert-dismissible" role="alert">
+                        <strong>¡Su vehículo está listo!</strong>
+                        Puede pasar a recogerlo en horario de apertura del taller.
+                    </div>
+                </t>
+
+                <div class="card mb-4">
+                    <div class="card-header" style="background:#2a3f54;color:#fff;">
+                        <div class="row align-items-center">
+                            <div class="col">
+                                <h5 class="mb-0">
+                                    <i class="fa fa-wrench me-2"/>
+                                    Reparación <span t-field="repair.name"/>
+                                </h5>
+                            </div>
+                            <div class="col-auto">
+                                <t t-set="badge_color" t-value="'secondary'"/>
+                                <t t-if="repair.state == 'diagnosis'" t-set="badge_color" t-value="'info'"/>
+                                <t t-if="repair.state in ('presupuesto','waiting_parts')" t-set="badge_color" t-value="'warning'"/>
+                                <t t-if="repair.state == 'in_progress'" t-set="badge_color" t-value="'primary'"/>
+                                <t t-if="repair.state in ('done','delivered')" t-set="badge_color" t-value="'success'"/>
+                                <t t-if="repair.state == 'cancelled'" t-set="badge_color" t-value="'danger'"/>
+                                <span t-attf-class="badge bg-#{badge_color} fs-6">
+                                    <span t-field="repair.state"/>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-muted text-uppercase mb-2">Vehículo</h6>
+                                <p>
+                                    <strong>
+                                        <span t-field="repair.x_vehicle_id.x_brand_id.name"/>
+                                        <span t-field="repair.x_vehicle_id.x_model_id.name"/>
+                                    </strong><br/>
+                                    Matrícula: <strong><span t-field="repair.x_vehicle_id.x_license_plate"/></strong><br/>
+                                    <t t-if="repair.x_vehicle_id.x_year">
+                                        Año: <span t-field="repair.x_vehicle_id.x_year"/><br/>
+                                    </t>
+                                    <t t-if="repair.x_mileage_in">
+                                        Km. entrada: <span t-field="repair.x_mileage_in"/> km
+                                    </t>
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-muted text-uppercase mb-2">Fechas</h6>
+                                <p>
+                                    <t t-if="repair.x_entry_date">
+                                        Entrada: <strong><span t-field="repair.x_entry_date"/></strong><br/>
+                                    </t>
+                                    <t t-if="repair.x_expected_delivery_date">
+                                        Entrega prevista: <strong><span t-field="repair.x_expected_delivery_date"/></strong><br/>
+                                    </t>
+                                    <t t-if="repair.x_delivery_date">
+                                        Entregado el: <strong><span t-field="repair.x_delivery_date"/></strong>
+                                    </t>
+                                </p>
+                            </div>
+                        </div>
+
+                        <t t-if="repair.x_customer_complaint">
+                            <hr/>
+                            <h6 class="text-muted text-uppercase mb-2">Avería declarada</h6>
+                            <p t-field="repair.x_customer_complaint"/>
+                        </t>
+
+                        <t t-if="repair.x_diagnosis_notes and repair.state not in ('draft','diagnosis','presupuesto')">
+                            <hr/>
+                            <h6 class="text-muted text-uppercase mb-2">Diagnóstico</h6>
+                            <p t-field="repair.x_diagnosis_notes"/>
+                        </t>
+
+                        <t t-if="repair.x_line_ids">
+                            <hr/>
+                            <h6 class="text-muted text-uppercase mb-2">Trabajos y recambios</h6>
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Tipo</th>
+                                        <th>Descripción</th>
+                                        <th class="text-end">Cant.</th>
+                                        <th class="text-end">Precio unit.</th>
+                                        <th class="text-end">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="repair.x_line_ids" t-as="line">
+                                        <tr>
+                                            <td>
+                                                <span t-attf-class="badge bg-#{('success' if line.x_line_type == 'labor' else 'info')}">
+                                                    <span t-field="line.x_line_type"/>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <t t-if="line.x_product_id">
+                                                    <span t-field="line.x_product_id.name"/>
+                                                </t>
+                                                <t t-else="">
+                                                    <span t-field="line.description"/>
+                                                </t>
+                                            </td>
+                                            <td class="text-end"><span t-field="line.x_quantity"/></td>
+                                            <td class="text-end">
+                                                <span t-field="line.x_price_unit"
+                                                      t-options='{"widget":"monetary","display_currency":repair.env.company.currency_id}'/>
+                                            </td>
+                                            <td class="text-end">
+                                                <span t-field="line.x_subtotal"
+                                                      t-options='{"widget":"monetary","display_currency":repair.env.company.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                                <tfoot>
+                                    <t t-if="repair.x_labor_total">
+                                        <tr>
+                                            <td colspan="4" class="text-end text-muted">Mano de obra</td>
+                                            <td class="text-end">
+                                                <span t-field="repair.x_labor_total"
+                                                      t-options='{"widget":"monetary","display_currency":repair.env.company.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <t t-if="repair.x_parts_total">
+                                        <tr>
+                                            <td colspan="4" class="text-end text-muted">Recambios</td>
+                                            <td class="text-end">
+                                                <span t-field="repair.x_parts_total"
+                                                      t-options='{"widget":"monetary","display_currency":repair.env.company.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <tr class="fw-bold">
+                                        <td colspan="4" class="text-end">Total</td>
+                                        <td class="text-end">
+                                            <span t-field="repair.x_total_amount"
+                                                  t-options='{"widget":"monetary","display_currency":repair.env.company.currency_id}'/>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </t>
+                    </div>
+                </div>
+
+                <div class="text-center mt-3">
+                    <a href="/my/repairs" class="btn btn-outline-secondary">
+                        <i class="fa fa-arrow-left me-1"/> Volver a mis reparaciones
+                    </a>
+                </div>
+            </t>
+        </template>
+
+    </data>
+</odoo>

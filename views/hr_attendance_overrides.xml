@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data>
-        <!-- Quitamos el boton de 'Nuevo' en la lista de asistencias -->
         <record id="view_attendance_tree_no_create" model="ir.ui.view">
             <field name="name">hr.attendance.tree.no.create</field>
             <field name="model">hr.attendance</field>
@@ -13,7 +12,6 @@
             </field>
         </record>
 
-        <!-- Quitamos el boton de 'Nuevo' en el formulario de asistencias -->
         <record id="hr_attendance_view_form_no_create" model="ir.ui.view">
             <field name="name">hr.attendance.form.no.create</field>
             <field name="model">hr.attendance</field>
@@ -25,7 +23,6 @@
             </field>
         </record>
 
-        <!-- Tambien en la vista kanban por si acaso -->
         <record id="view_hr_attendance_kanban_no_create" model="ir.ui.view">
             <field name="name">hr.attendance.kanban.no.create</field>
             <field name="model">hr.attendance</field>

@@ -1,4 +1,6 @@
+import base64
 from odoo import models, fields, api, _
+from markupsafe import Markup
 from odoo.exceptions import UserError, ValidationError
 
 
@@ -16,16 +18,29 @@ class WorkshopRepair(models.Model):
         tracking=True,
     )
 
+    x_priority = fields.Selection(
+        [
+            ("0", "Normal"),
+            ("1", "Urgente"),
+            ("2", "Muy urgente"),
+        ],
+        string="Prioridad",
+        default="0",
+        tracking=True,
+    )
+
     x_partner_id = fields.Many2one(
         comodel_name="res.partner",
         string="Cliente",
         required=True,
+        index=True,
         tracking=True,
     )
     x_vehicle_id = fields.Many2one(
         comodel_name="workshop.vehicle",
         string="Vehículo",
         required=True,
+        index=True,
         tracking=True,
     )
     x_vehicle_image = fields.Binary(
@@ -38,11 +53,48 @@ class WorkshopRepair(models.Model):
         string="Cita de origen",
         readonly=True,
     )
-    x_entry_date = fields.Date(string="Fecha de entrada")
+    x_entry_date = fields.Date(string="Fecha de entrada", tracking=True)
     x_expected_delivery_date = fields.Date(string="Fecha de entrega prevista")
-    x_delivery_date = fields.Date(string="Fecha de entrega")
+    x_delivery_date = fields.Date(string="Fecha de entrega real")
     x_mileage_in = fields.Integer(string="Km. de entrada")
     x_mileage_out = fields.Integer(string="Km. de salida")
+
+    # Recepción del vehículo (RD 1457/1986)
+    x_fuel_level = fields.Selection(
+        [
+            ("empty", "Reserva"),
+            ("quarter", "1/4"),
+            ("half", "1/2"),
+            ("three_quarters", "3/4"),
+            ("full", "Lleno"),
+        ],
+        string="Nivel de combustible",
+        default="half",
+    )
+    x_vehicle_entry_state = fields.Text(
+        string="Estado del vehículo al entrar",
+        help="Daños visibles, accesorios, observaciones de recepción (obligatorio por RD 1457/1986)",
+    )
+
+    # Síntoma del cliente vs diagnóstico técnico
+    x_customer_complaint = fields.Text(
+        string="Síntoma / Avería declarada",
+        help="Lo que el cliente describe como problema",
+    )
+    x_diagnosis_notes = fields.Text(
+        string="Diagnóstico técnico",
+        help="Conclusiones del mecánico tras el diagnóstico",
+    )
+
+    # Planificación
+    x_estimated_hours = fields.Float(string="Horas estimadas")
+
+    # Garantía de la reparación
+    x_warranty_months = fields.Integer(
+        string="Garantía (meses)",
+        default=3,
+        help="Duración de la garantía de la reparación. Legal mínimo 3 meses.",
+    )
 
     state = fields.Selection(
         [
@@ -60,7 +112,7 @@ class WorkshopRepair(models.Model):
         index=True,
         tracking=True,
     )
-    
+
     x_category = fields.Selection(
         [
             ("motor", "Motor"),
@@ -101,9 +153,17 @@ class WorkshopRepair(models.Model):
         store=True,
     )
     x_invoice_id = fields.Many2one("account.move", string="Factura")
-    x_note = fields.Text(string="Observaciones")
+    x_note = fields.Text(string="Observaciones internas")
 
-    # sobreescribo el create para que ponga el numero de secuencia solo y no ponerlo a mano
+    # Rellena el km. de entrada y el propietario automáticamente al seleccionar vehículo
+    @api.onchange('x_vehicle_id')
+    def _onchange_vehicle_id(self):
+        if self.x_vehicle_id:
+            self.x_mileage_in = self.x_vehicle_id.x_mileage
+            if not self.x_partner_id:
+                self.x_partner_id = self.x_vehicle_id.x_owner_id
+
+    # Asigna el número de secuencia automático al crear una nueva orden de reparación
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -111,6 +171,7 @@ class WorkshopRepair(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code('workshop.repair') or 'REP-NEW'
         return super().create(vals_list)
 
+    # Calcula el total de la orden separando subtotales de mano de obra y recambios
     @api.depends('x_line_ids.x_subtotal', 'x_line_ids.x_line_type')
     def _compute_total_amount(self):
         for record in self:
@@ -118,12 +179,14 @@ class WorkshopRepair(models.Model):
             record.x_parts_total = sum(l.x_subtotal for l in record.x_line_ids if l.x_line_type == 'part')
             record.x_total_amount = record.x_labor_total + record.x_parts_total
 
+    # Valida que el kilometraje de entrada no sea negativo
     @api.constrains('x_mileage_in')
     def _check_mileage_in(self):
         for rec in self:
             if rec.x_mileage_in < 0:
                 raise ValidationError("El kilometraje de entrada no puede ser negativo.")
 
+    # Valida que el km. de salida no sea inferior al de entrada
     @api.constrains('x_mileage_out', 'x_mileage_in')
     def _check_mileage_out(self):
         for rec in self:
@@ -133,6 +196,7 @@ class WorkshopRepair(models.Model):
                         "El kilometraje de salida no puede ser menor que el de entrada."
                     )
 
+    # Valida que la fecha de entrega prevista no sea anterior a la fecha de entrada
     @api.constrains('x_entry_date', 'x_expected_delivery_date')
     def _check_repair_dates(self):
         for rec in self:
@@ -142,30 +206,65 @@ class WorkshopRepair(models.Model):
                         "La fecha de entrega prevista no puede ser anterior a la fecha de entrada."
                     )
 
-    # botones para ir cambiando el estado de la reparacion de forma profesional
+    # Devuelve la orden al estado borrador
     def action_draft(self):
-        self.message_post(body="Estado cambiado a <b>Borrador</b>")
+        self.message_post(body=Markup("Estado cambiado a <b>Borrador</b>"))
         self.write({'state': 'draft'})
 
+    # Pasa la orden al estado de diagnóstico técnico
     def action_diagnosis(self):
-        self.message_post(body="Iniciando <b>Diagnóstico</b> del vehículo")
+        self.message_post(body=Markup("Iniciando <b>Diagnóstico</b> del vehículo"))
         self.write({'state': 'diagnosis'})
 
+    # Envía el presupuesto al cliente por email con el PDF adjunto y cambia el estado
     def action_presupuesto(self):
-        self.message_post(body="<b>Presupuesto enviado al cliente</b> para aprobación.")
-        self.write({'state': 'presupuesto'})
-
-    def action_approve_presupuesto(self):
-        # Al aprobar el presupuesto, notificar al cliente si tiene email
         for rec in self:
-            rec.message_post(body="<b>Presupuesto aprobado.</b> Se inicia la reparación.")
+            rec.write({'state': 'presupuesto'})
+            rec.message_post(body=Markup("<b>Presupuesto enviado al cliente</b> para aprobación."))
+            if rec.x_partner_id.email:
+                report = self.env.ref(
+                    'taller_management.action_report_workshop_presupuesto',
+                    raise_if_not_found=False,
+                )
+                if report:
+                    pdf_content, _mime = report._render_qweb_pdf('taller_management.action_report_workshop_presupuesto', [rec.id])
+                    attachment = self.env['ir.attachment'].create({
+                        'name': f'Presupuesto_{rec.name}.pdf',
+                        'type': 'binary',
+                        'datas': base64.b64encode(pdf_content),
+                        'res_model': self._name,
+                        'res_id': rec.id,
+                        'mimetype': 'application/pdf',
+                    })
+                    rec.message_post(
+                        body=Markup(_(
+                            "Estimado/a <b>%s</b>,<br/><br/>"
+                            "Le adjuntamos el presupuesto para la reparación de su vehículo "
+                            "<b>%s %s</b> (matrícula <b>%s</b>).<br/><br/>"
+                            "Por favor, revíselo y contáctenos para confirmar su autorización."
+                        )) % (
+                            rec.x_partner_id.name,
+                            rec.x_vehicle_id.x_brand_id.name,
+                            rec.x_vehicle_id.x_model_id.name,
+                            rec.x_vehicle_id.x_license_plate,
+                        ),
+                        partner_ids=[rec.x_partner_id.id],
+                        attachment_ids=[attachment.id],
+                        message_type='email',
+                        subtype_xmlid='mail.mt_comment',
+                    )
+
+    # Aprueba el presupuesto, actualiza el estado a en reparación y notifica al cliente por email
+    def action_approve_presupuesto(self):
+        for rec in self:
+            rec.message_post(body=Markup("<b>Presupuesto aprobado.</b> Se inicia la reparación."))
             if rec.x_partner_id.email:
                 rec.message_post(
-                    body=_(
+                    body=Markup(_(
                         "Estimado/a <b>%s</b>,<br/><br/>"
                         "Le confirmamos que el presupuesto para la reparación de su vehículo "
                         "<b>%s %s</b> (matrícula <b>%s</b>) ha sido aprobado y comenzamos los trabajos."
-                    ) % (
+                    )) % (
                         rec.x_partner_id.name,
                         rec.x_vehicle_id.x_brand_id.name,
                         rec.x_vehicle_id.x_model_id.name,
@@ -177,32 +276,119 @@ class WorkshopRepair(models.Model):
                 )
         self.write({'state': 'in_progress'})
 
+    # Marca la orden en espera de recambios, lista las piezas pendientes y crea actividad
     def action_waiting_parts(self):
-        # si no tenemos las piezas, lo dejamos en espera
-        self.message_post(body="Vehículo en espera de <b>Recambios</b>")
+        for record in self:
+            part_lines = record.x_line_ids.filtered(
+                lambda l: l.x_line_type == 'part' and l.x_product_id
+            )
+            parts_html = Markup("")
+            if part_lines:
+                items = Markup("").join(
+                    Markup("<li>{}: {:.0f} ud.</li>").format(l.x_product_id.name, l.x_quantity)
+                    for l in part_lines
+                )
+                parts_html = Markup("<br/><b>Recambios pendientes de pedir:</b><ul>") + items + Markup("</ul>")
+
+            record.message_post(
+                body=Markup("Vehículo en espera de <b>Recambios</b>.") + parts_html,
+                message_type='comment',
+                subtype_xmlid='mail.mt_note',
+            )
+
+            if part_lines:
+                activity_type = self.env.ref('mail.mail_activity_data_todo', raise_if_not_found=False)
+                if activity_type:
+                    record.activity_schedule(
+                        activity_type_id=activity_type.id,
+                        summary=f"Pedir recambios – {record.name}",
+                        note=parts_html,
+                        user_id=(
+                            record.x_mechanic_id.user_id.id
+                            if record.x_mechanic_id and record.x_mechanic_id.user_id
+                            else self.env.uid
+                        ),
+                    )
+
         self.write({'state': 'waiting_parts'})
 
+    # Crea un pedido de compra con los recambios definidos en la reparación
+    def action_create_purchase_order(self):
+        self.ensure_one()
+        if 'purchase.order' not in self.env:
+            raise UserError(_("El módulo de compras no está instalado."))
+
+        part_lines = self.x_line_ids.filtered(
+            lambda l: l.x_line_type == 'part' and l.x_product_id
+        )
+        if not part_lines:
+            raise UserError(_("No hay recambios definidos en esta orden de reparación."))
+
+        po_line_vals = []
+        for line in part_lines:
+            seller = line.x_product_id.seller_ids[:1]
+            uom = (
+                line.x_product_id.uom_po_id
+                or line.x_product_id.uom_id
+            )
+            po_line_vals.append((0, 0, {
+                'product_id': line.x_product_id.id,
+                'name': line.description or line.x_product_id.name,
+                'product_qty': line.x_quantity,
+                'price_unit': seller.price if seller else line.x_product_id.standard_price,
+                'product_uom': uom.id if uom else False,
+            }))
+
+        partner = (
+            self.x_line_ids.filtered(lambda l: l.x_line_type == 'part' and l.x_product_id)
+            .mapped('x_product_id.seller_ids')[:1].partner_id
+        )
+
+        po_vals = {
+            'origin': self.name,
+            'order_line': po_line_vals,
+        }
+        if partner:
+            po_vals['partner_id'] = partner.id
+
+        po = self.env['purchase.order'].create(po_vals)
+        self.message_post(
+            body=Markup(_(
+                "Pedido de compra <b>%s</b> creado con los recambios de esta reparación."
+            )) % po.name,
+            message_type='comment',
+            subtype_xmlid='mail.mt_note',
+        )
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Pedido de Compra'),
+            'res_model': 'purchase.order',
+            'res_id': po.id,
+            'view_mode': 'form',
+        }
+
+    # Inicia la reparación y avisa en el chatter si hay recambios con stock insuficiente
     def action_in_progress(self):
-        self.message_post(body="Reparación iniciada y <b>En Progreso</b>")
+        self.message_post(body=Markup("Reparación iniciada y <b>En Progreso</b>"))
         self.write({'state': 'in_progress'})
         self._warn_low_stock()
 
+    # Finaliza la reparación y notifica al cliente que el vehículo está listo para recoger
     def action_done(self):
         self.write({'state': 'done'})
         for record in self:
-            record.message_post(body="Reparación <b>Finalizada</b>. Pendiente de entrega.")
+            record.message_post(body=Markup("Reparación <b>Finalizada</b>. Pendiente de entrega."))
             if record.x_appointment_id:
                 record.x_appointment_id.action_done()
-            # Notificar al cliente que el vehículo está listo
             if record.x_partner_id.email:
                 record.message_post(
-                    body=_(
+                    body=Markup(_(
                         "Estimado/a <b>%s</b>,<br/><br/>"
                         "Le informamos de que su vehículo <b>%s %s</b> "
                         "(matrícula <b>%s</b>) ya está listo para recoger en nuestro taller.<br/><br/>"
                         "Puede pasar a recogerlo en horario de apertura. "
                         "Recuerde que pasados 3 días pueden aplicarse gastos de custodia."
-                    ) % (
+                    )) % (
                         record.x_partner_id.name,
                         record.x_vehicle_id.x_brand_id.name,
                         record.x_vehicle_id.x_model_id.name,
@@ -213,19 +399,21 @@ class WorkshopRepair(models.Model):
                     subtype_xmlid='mail.mt_comment',
                 )
 
+    # Registra la entrega del vehículo, actualiza su km. y crea el evento de historial
     def action_delivered(self):
         for record in self:
             if not record.x_invoice_id:
                 raise UserError(_("Debe crear una factura antes de entregar el vehículo."))
+            if record.x_invoice_id.state == 'draft':
+                raise UserError(_("La factura debe estar confirmada antes de entregar el vehículo."))
 
             km_salida = record.x_mileage_out or record.x_mileage_in
             record.write({
                 'state': 'delivered',
                 'x_delivery_date': fields.Date.today(),
             })
-            record.message_post(body="Vehículo <b>Entregado</b> al cliente.")
+            record.message_post(body=Markup("Vehículo <b>Entregado</b> al cliente."))
 
-            # Actualizar kilometraje del vehículo con los km de salida
             if km_salida and km_salida > record.x_vehicle_id.x_mileage:
                 record.x_vehicle_id.write({'x_mileage': km_salida})
 
@@ -242,18 +430,17 @@ class WorkshopRepair(models.Model):
                     'description': f"Reparación finalizada: {record.x_note or 'Sin observaciones'}",
                 })
 
+    # Cancela la orden de reparación
     def action_cancelled(self):
-        # si al final no se hace nada, se cancela y listo
-        self.message_post(body="Reparación <b>Cancelada</b>")
+        self.message_post(body=Markup("Reparación <b>Cancelada</b>"))
         self.write({'state': 'cancelled'})
 
-    # coge la orden de trabajo actual y me crea una factura borrador en el modulo de account
-    # le paso las lineas una a una para que cuadre todo
+    # Genera la factura de cliente con las líneas de la reparación
     def action_create_invoice(self):
         self.ensure_one()
         if self.x_invoice_id:
             return
-            
+
         invoice_lines = []
         for line in self.x_line_ids:
             line_vals = {
@@ -264,7 +451,7 @@ class WorkshopRepair(models.Model):
             if line.x_product_id:
                 line_vals['product_id'] = line.x_product_id.id
             invoice_lines.append((0, 0, line_vals))
-            
+
         invoice_vals = {
             'move_type': 'out_invoice',
             'partner_id': self.x_partner_id.id,
@@ -272,12 +459,13 @@ class WorkshopRepair(models.Model):
             'invoice_origin': self.name,
             'invoice_line_ids': invoice_lines,
         }
-        
+
         invoice = self.env['account.move'].create(invoice_vals)
         self.x_invoice_id = invoice.id
-        
+
         return self.action_view_invoice()
 
+    # Abre la factura vinculada a la reparación en modo formulario
     def action_view_invoice(self):
         self.ensure_one()
         if not self.x_invoice_id:
@@ -290,14 +478,13 @@ class WorkshopRepair(models.Model):
             'res_id': self.x_invoice_id.id,
         }
 
+    # Genera el PDF del resguardo y lo envía por email al cliente
     def action_send_receipt(self):
-        """Genera el PDF del resguardo y lo envía por email al cliente."""
         self.ensure_one()
         if not self.x_partner_id.email:
             raise UserError(_("El cliente no tiene dirección de email registrada."))
-        import base64
         report = self.env.ref('taller_management.action_report_workshop_repair')
-        pdf_content, _ = report._render_qweb_pdf([self.id])
+        pdf_content, _mime = report._render_qweb_pdf('taller_management.action_report_workshop_repair', [self.id])
         attachment = self.env['ir.attachment'].create({
             'name': f'Resguardo_{self.name}.pdf',
             'type': 'binary',
@@ -307,12 +494,12 @@ class WorkshopRepair(models.Model):
             'mimetype': 'application/pdf',
         })
         self.message_post(
-            body=_(
+            body=Markup(_(
                 "Estimado/a <b>%s</b>,<br/><br/>"
                 "Le adjuntamos el resguardo de entrada de su vehículo "
                 "<b>%s %s</b> (matrícula <b>%s</b>).<br/><br/>"
                 "Quedamos a su disposición para cualquier consulta."
-            ) % (
+            )) % (
                 self.x_partner_id.name,
                 self.x_vehicle_id.x_brand_id.name,
                 self.x_vehicle_id.x_model_id.name,
@@ -325,10 +512,10 @@ class WorkshopRepair(models.Model):
         )
         return {'type': 'ir.actions.client', 'tag': 'display_notification',
                 'params': {'title': _('Resguardo enviado'), 'type': 'success',
-                           'message': _(f'Email enviado a {self.x_partner_id.email}')}}
+                           'message': _('Email enviado a %s') % self.x_partner_id.email}}
 
+    # Avisa en el chatter si algún recambio tiene stock bajo o insuficiente
     def _warn_low_stock(self):
-        """Avisa en el chatter si algún recambio tiene stock bajo o insuficiente."""
         if 'stock.quant' not in self.env:
             return
         for record in self:
@@ -341,22 +528,23 @@ class WorkshopRepair(models.Model):
                     available = p.qty_available
                     if available < line.x_quantity:
                         warnings.append(
-                            f"• <b>{p.name}</b>: necesario {line.x_quantity:.0f}, "
-                            f"disponible {available:.0f}"
+                            Markup("• <b>%s</b>: necesario %d, disponible %d") % (
+                                p.name, line.x_quantity, available
+                            )
                         )
             if warnings:
                 record.message_post(
-                    body=_(
+                    body=Markup(_(
                         "<b>Aviso de stock:</b> Los siguientes recambios tienen "
                         "existencias insuficientes:<br/>"
-                    ) + "<br/>".join(warnings),
+                    )) + Markup("<br/>").join(warnings),
                     message_type='comment',
                     subtype_xmlid='mail.mt_note',
                 )
 
+    # Genera una imagen JPG con Pillow que muestra marca/modelo/matrícula/color
     @staticmethod
     def _make_vehicle_image(plate, brand, model_name, year, color_str):
-        """Genera una imagen JPG con Pillow que muestra marca/modelo/matrícula/color."""
         try:
             from PIL import Image, ImageDraw, ImageFont
             import io, base64
@@ -409,7 +597,6 @@ class WorkshopRepair(models.Model):
     def _populate_workshop_demo_data(self):
         import logging
         import requests
-        import base64
         from datetime import datetime, timedelta
         _logger = logging.getLogger(__name__)
 
@@ -444,10 +631,11 @@ class WorkshopRepair(models.Model):
             ('x_is_workshop_customer', '=', True),
             ('user_ids', '=', False),
         ])
-        try:
-            demo_partners.sudo().unlink()
-        except Exception:
-            demo_partners.write({'x_is_workshop_customer': False})
+        for p in demo_partners:
+            try:
+                p.sudo().unlink()
+            except Exception:
+                p.write({'active': False, 'x_is_workshop_customer': False})
 
         # ── IDIOMA ────────────────────────────────────────────────────────────
         if not self.env['res.lang'].search([('code', '=', 'es_ES')], limit=1):
@@ -559,7 +747,12 @@ class WorkshopRepair(models.Model):
         for i, (plate, year, marca, modelo, fuel, color, kms, cli_idx) in enumerate(vehiculos_data):
             cache = brand_model_cache.get(marca, {}).get(modelo, (False, False))
             brand_rec, model_rec = cache
-            img = self._make_vehicle_image(plate, marca, modelo, year, color)
+
+            # Intentar foto real de Wikimedia; si falla, generar imagen con PIL
+            img = Vehicle._fetch_image_wikimedia(marca, modelo, year)
+            if not img:
+                img = self._make_vehicle_image(plate, marca, modelo, year, color)
+
             v_vals = {
                 'x_license_plate': plate,
                 'x_brand_id': brand_rec.id if brand_rec else False,

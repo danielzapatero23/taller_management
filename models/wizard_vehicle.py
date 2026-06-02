@@ -1,29 +1,27 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 
+
 class WizardVehicle(models.TransientModel):
     _name = "wizard.vehicle"
-    _description = "Asistente para registrar nuevo vehiculo"
+    _description = "Asistente para registrar nuevo vehículo"
 
     x_step = fields.Selection([
         ('1', '1. Propietario'),
-        ('2', '2. Datos del Vehiculo'),
+        ('2', '2. Datos del Vehículo'),
     ], string="Paso", default='1', required=True)
 
-    # paso 1 elegir dueño
     x_client_action = fields.Selection([
         ('existing', 'Seleccionar cliente existente'),
         ('new', 'Crear nuevo cliente'),
-    ], string="Opcion", default='existing', required=True)
-    
+    ], string="Opción", default='existing', required=True)
+
     x_partner_id = fields.Many2one('res.partner', string="Cliente Existente")
-    
     x_new_partner_name = fields.Char(string="Nombre completo")
-    x_new_partner_phone = fields.Char(string="Telefono")
+    x_new_partner_phone = fields.Char(string="Teléfono")
     x_new_partner_email = fields.Char(string="Email")
 
-    # paso 2 datos del coche
-    x_license_plate = fields.Char(string="Matricula", required=False)
+    x_license_plate = fields.Char(string="Matrícula", required=False)
     x_vin = fields.Char(string="VIN", size=17)
     x_brand_id = fields.Many2one('workshop.brand', string="Marca")
     x_model_id = fields.Many2one('workshop.model', string="Modelo", domain="[('x_brand_id', '=', x_brand_id)]")
@@ -34,10 +32,21 @@ class WizardVehicle(models.TransientModel):
         ('electric', 'Eléctrico'),
         ('hybrid', 'Híbrido'),
     ], string="Combustible")
-    color = fields.Char(string="Color")
+    color = fields.Selection([
+        ('blanco',  'Blanco'),
+        ('negro',   'Negro'),
+        ('gris',    'Gris'),
+        ('plata',   'Plata'),
+        ('rojo',    'Rojo'),
+        ('azul',    'Azul'),
+        ('verde',   'Verde'),
+        ('naranja', 'Naranja'),
+        ('marron',  'Marrón'),
+        ('beige',   'Beige'),
+    ], string="Color")
     x_mileage = fields.Integer(string="Kilometraje actual")
 
-    # para moverse por el asistente
+    # Valida el paso 1 y avanza al paso 2
     def action_next_step(self):
         self.ensure_one()
         if self.x_step == '1':
@@ -45,17 +54,18 @@ class WizardVehicle(models.TransientModel):
             self.x_step = '2'
         return self._reopen()
 
+    # Retrocede al paso anterior del wizard
     def action_prev_step(self):
         self.ensure_one()
         if self.x_step == '2':
             self.x_step = '1'
         return self._reopen()
 
+    # Crea el propietario si es nuevo y registra el vehículo con los datos del wizard
     def action_create_vehicle(self):
         self.ensure_one()
         self._validate_step_2()
 
-        # 1. Propietario
         partner = self.x_partner_id
         if self.x_client_action == 'new':
             partner = self.env['res.partner'].create({
@@ -66,8 +76,7 @@ class WizardVehicle(models.TransientModel):
                 'x_is_workshop_customer': True,
             })
 
-        # 2. Vehiculo
-        vehicle = self.env['workshop.vehicle'].create({
+        self.env['workshop.vehicle'].create({
             'x_license_plate': self.x_license_plate,
             'x_vin': self.x_vin,
             'x_brand_id': self.x_brand_id.id if self.x_brand_id else False,
@@ -79,7 +88,6 @@ class WizardVehicle(models.TransientModel):
             'x_owner_id': partner.id,
         })
 
-        # Redirigir a la lista de vehiculos
         return {
             'type': 'ir.actions.act_window',
             'name': 'Vehículos',
@@ -88,20 +96,23 @@ class WizardVehicle(models.TransientModel):
             'target': 'main',
         }
 
-    # comprobaciones de los campos
+    # Valida que haya cliente seleccionado o nombre del nuevo cliente introducido
     def _validate_step_1(self):
         if self.x_client_action == 'existing' and not self.x_partner_id:
             raise UserError("Debes seleccionar un cliente existente.")
         if self.x_client_action == 'new' and not self.x_new_partner_name:
             raise UserError("Debes indicar el nombre del nuevo cliente.")
 
+    # Valida que se haya indicado la matrícula del vehículo
     def _validate_step_2(self):
         if not self.x_license_plate:
-            raise UserError("Debes indicar la matricula del vehiculo.")
+            raise UserError("Debes indicar la matrícula del vehículo.")
 
+    # Devuelve la acción para reabrir el wizard en el paso actual
     def _reopen(self):
         return {
             'type': 'ir.actions.act_window',
+            'name': 'Registrar Vehículo',
             'res_model': self._name,
             'res_id': self.id,
             'view_mode': 'form',

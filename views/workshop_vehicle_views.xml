@@ -23,8 +23,11 @@
             <field name="arch" type="xml">
                 <form create="false">
                     <header>
-                        <button name="%(taller_management.action_report_workshop_vehicle)d" type="action" 
+                        <button name="%(taller_management.action_report_workshop_vehicle)d" type="action"
                                 string="Imprimir Ficha" class="btn-secondary" icon="fa-print"/>
+                        <button name="action_fetch_vehicle_image" type="object"
+                                string="Buscar foto (Wikimedia)" class="btn-secondary" icon="fa-camera"
+                                invisible="not x_brand_id or not x_model_id"/>
                     </header>
                     <sheet>
                         <div class="oe_button_box" name="button_box">
@@ -42,7 +45,7 @@
                             </h1>
                         </div>
 
-                        <separator string="Informacion del vehiculo"/>
+                        <separator string="Información del vehículo"/>
                         <group>
                             <group>
                                 <field name="x_brand_id" placeholder="Ej: TOYOTA" options="{'no_open': True}"/>
@@ -64,10 +67,28 @@
 
                         <separator string="Observaciones"/>
                         <group>
-                            <field name="x_note" placeholder="Ej: Vehiculo con historial de mantenimiento completo"/>
+                            <field name="x_note" placeholder="Ej: Vehículo con historial de mantenimiento completo"/>
                         </group>
                     </sheet>
                 </form>
+            </field>
+        </record>
+
+        <record id="view_workshop_vehicle_search" model="ir.ui.view">
+            <field name="name">view.workshop.vehicle.search</field>
+            <field name="model">workshop.vehicle</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="x_license_plate" string="Matrícula"/>
+                    <field name="x_owner_id" string="Propietario"/>
+                    <field name="x_brand_id" string="Marca"/>
+                    <field name="x_vin" string="Bastidor"/>
+                    <group expand="0" string="Agrupar por">
+                        <filter name="group_brand" string="Marca"       domain="[]" context="{'group_by':'x_brand_id'}"/>
+                        <filter name="group_fuel"  string="Combustible" domain="[]" context="{'group_by':'x_fuel_type'}"/>
+                        <filter name="group_year"  string="Año"         domain="[]" context="{'group_by':'x_year'}"/>
+                    </group>
+                </search>
             </field>
         </record>
 

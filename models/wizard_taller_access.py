@@ -1,6 +1,7 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 
+
 class WizardTallerAccess(models.TransientModel):
     _name = 'wizard.taller.access'
     _description = 'Acceso al Taller'
@@ -10,6 +11,7 @@ class WizardTallerAccess(models.TransientModel):
     x_employee_name = fields.Char(related='x_employee_id.name', string="Nombre")
     x_is_checked_in = fields.Boolean(compute='_compute_is_checked_in')
 
+    # Comprueba si el empleado tiene una asistencia abierta (sin check_out registrado)
     @api.depends('x_employee_id')
     def _compute_is_checked_in(self):
         for record in self:
@@ -22,19 +24,18 @@ class WizardTallerAccess(models.TransientModel):
             ], limit=1)
             record.x_is_checked_in = bool(attendance)
 
+    # Registra la entrada del mecánico si no está ya fichado y redirige al taller
     def action_fichar_y_entrar(self):
         self.ensure_one()
         if not self.x_employee_id:
             raise UserError("No tienes un empleado asignado a tu usuario.")
-        
-        # fichamos si no esta fichado
+
         if not self.x_is_checked_in:
             self.env['hr.attendance'].create({
                 'employee_id': self.x_employee_id.id,
                 'check_in': fields.Datetime.now(),
             })
-            
-        # devolvemos la accion de ir al taller con una notificación
+
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
@@ -51,19 +52,18 @@ class WizardTallerAccess(models.TransientModel):
             }
         }
 
+    # Registra la salida del mecánico cerrando su registro de asistencia abierto
     def action_fichar_salida(self):
         self.ensure_one()
         if not self.x_employee_id:
             raise UserError("No tienes un empleado asignado a tu usuario.")
-        
+
         attendance = self.env['hr.attendance'].search([
             ('employee_id', '=', self.x_employee_id.id),
             ('check_out', '=', False)
         ], limit=1)
-        
+
         if attendance:
-            attendance.write({
-                'check_out': fields.Datetime.now(),
-            })
-        
+            attendance.write({'check_out': fields.Datetime.now()})
+
         return {'type': 'ir.actions.act_window_close'}

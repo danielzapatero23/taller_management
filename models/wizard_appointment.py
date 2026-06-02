@@ -1,37 +1,34 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 
+
 class WizardAppointment(models.TransientModel):
     _name = "wizard.appointment"
     _description = "Asistente para nueva cita"
 
     x_step = fields.Selection([
         ('1', '1. Cliente'),
-        ('2', '2. Vehiculo'),
+        ('2', '2. Vehículo'),
         ('3', '3. Confirmar Cita'),
     ], string="Paso", default='1', required=True)
 
-    # paso 1 del asistente para el cliente
     x_client_action = fields.Selection([
         ('existing', 'Seleccionar cliente existente'),
         ('new', 'Crear nuevo cliente'),
-    ], string="Opcion", default='existing', required=True)
-    
+    ], string="Opción", default='existing', required=True)
+
     x_partner_id = fields.Many2one('res.partner', string="Cliente Existente")
-    
     x_new_partner_name = fields.Char(string="Nombre completo")
-    x_new_partner_phone = fields.Char(string="Telefono")
+    x_new_partner_phone = fields.Char(string="Teléfono")
     x_new_partner_email = fields.Char(string="Email")
 
-    # paso 2 para el vehiculo
     x_vehicle_action = fields.Selection([
-        ('existing', 'Seleccionar vehiculo del cliente'),
-        ('new', 'Registrar nuevo vehiculo'),
-    ], string="Opcion", default='existing', required=True)
-    
-    x_vehicle_id = fields.Many2one('workshop.vehicle', string="Vehiculo Existente", domain="[('x_owner_id', '=', x_partner_id)]")
-    
-    x_new_license_plate = fields.Char(string="Matricula")
+        ('existing', 'Seleccionar vehículo del cliente'),
+        ('new', 'Registrar nuevo vehículo'),
+    ], string="Opción", default='existing', required=True)
+
+    x_vehicle_id = fields.Many2one('workshop.vehicle', string="Vehículo Existente", domain="[('x_owner_id', '=', x_partner_id)]")
+    x_new_license_plate = fields.Char(string="Matrícula")
     x_new_brand_id = fields.Many2one('workshop.brand', string="Marca")
     x_new_model_id = fields.Many2one('workshop.model', string="Modelo", domain="[('x_brand_id', '=', x_new_brand_id)]")
     x_new_year = fields.Char(string="Año")
@@ -41,20 +38,29 @@ class WizardAppointment(models.TransientModel):
         ('electric', 'Eléctrico'),
         ('hybrid', 'Híbrido'),
     ], string="Combustible")
-    x_new_color = fields.Char(string="Color")
+    x_new_color = fields.Selection([
+        ('blanco',  'Blanco'),
+        ('negro',   'Negro'),
+        ('gris',    'Gris'),
+        ('plata',   'Plata'),
+        ('rojo',    'Rojo'),
+        ('azul',    'Azul'),
+        ('verde',   'Verde'),
+        ('naranja', 'Naranja'),
+        ('marron',  'Marrón'),
+        ('beige',   'Beige'),
+    ], string="Color")
 
-    # paso 3 para la cita
     x_date_appointment = fields.Datetime(string="Fecha y hora", default=fields.Datetime.now, required=True)
     x_service_type = fields.Selection([
-        ('revision', 'Revision'),
-        ('repair', 'Reparacion'),
+        ('revision', 'Revisión'),
+        ('repair', 'Reparación'),
         ('maintenance', 'Mantenimiento'),
-        ('diagnostic', 'Diagnostico'),
+        ('diagnostic', 'Diagnóstico'),
     ], string="Tipo de servicio", default='repair', required=True)
     x_notes = fields.Text(string="Observaciones")
 
-    # para pasar al siguiente paso del asistente
-    # compruebo que no se deje campos vacios llamando a validate
+    # Valida el paso actual del wizard y avanza al siguiente
     def action_next_step(self):
         self.ensure_one()
         if self.x_step == '1':
@@ -65,7 +71,7 @@ class WizardAppointment(models.TransientModel):
             self.x_step = '3'
         return self._reopen()
 
-    # boton de volver atras
+    # Retrocede al paso anterior del wizard
     def action_prev_step(self):
         self.ensure_one()
         if self.x_step == '2':
@@ -74,12 +80,11 @@ class WizardAppointment(models.TransientModel):
             self.x_step = '2'
         return self._reopen()
 
-    # el boton final que coge los 3 pasos y crea cliente coche y cita
+    # Crea el cliente, el vehículo y la cita con los datos del wizard, luego la confirma
     def action_create_appointment(self):
         self.ensure_one()
         self._validate_step_3()
 
-        # 1. Cliente
         partner = self.x_partner_id
         if self.x_client_action == 'new':
             partner = self.env['res.partner'].create({
@@ -90,7 +95,6 @@ class WizardAppointment(models.TransientModel):
                 'x_is_workshop_customer': True,
             })
 
-        # 2. Vehiculo
         vehicle = self.x_vehicle_id
         if self.x_vehicle_action == 'new':
             vehicle = self.env['workshop.vehicle'].create({
@@ -103,7 +107,6 @@ class WizardAppointment(models.TransientModel):
                 'x_owner_id': partner.id,
             })
 
-        # 3. Cita
         appointment = self.env['workshop.appointment'].create({
             'x_partner_id': partner.id,
             'x_vehicle_id': vehicle.id,
@@ -111,11 +114,8 @@ class WizardAppointment(models.TransientModel):
             'x_service_type': self.x_service_type,
             'x_notes': self.x_notes,
         })
-        
-        # Confirmar la cita automáticamente al finalizar el wizard
         appointment.action_confirm()
 
-        # Cerrar wizard y volver a la vista Kanban de citas
         return {
             'type': 'ir.actions.act_window',
             'name': 'Citas',
@@ -124,29 +124,30 @@ class WizardAppointment(models.TransientModel):
             'target': 'main',
         }
 
-    # comprueba cliente
+    # Valida que haya cliente seleccionado o nombre del nuevo cliente introducido
     def _validate_step_1(self):
         if self.x_client_action == 'existing' and not self.x_partner_id:
             raise UserError("Debes seleccionar un cliente existente.")
         if self.x_client_action == 'new' and not self.x_new_partner_name:
             raise UserError("Debes indicar el nombre del nuevo cliente.")
 
-    # comprueba vehiculo
+    # Valida que haya vehículo seleccionado o matrícula del nuevo vehículo introducida
     def _validate_step_2(self):
         if self.x_vehicle_action == 'existing' and not self.x_vehicle_id:
-            raise UserError("Debes seleccionar un vehiculo existente.")
+            raise UserError("Debes seleccionar un vehículo existente.")
         if self.x_vehicle_action == 'new' and not self.x_new_license_plate:
-            raise UserError("Debes indicar la matricula del nuevo vehiculo.")
+            raise UserError("Debes indicar la matrícula del nuevo vehículo.")
 
-    # comprueba cita
+    # Valida que se haya indicado la fecha y hora de la cita
     def _validate_step_3(self):
         if not self.x_date_appointment:
             raise UserError("Debes indicar la fecha de la cita.")
 
-    # truco para que odoo no cierre el popup al darle a siguiente
+    # Devuelve la acción para reabrir el wizard en el paso actual
     def _reopen(self):
         return {
             'type': 'ir.actions.act_window',
+            'name': 'Nueva Cita',
             'res_model': self._name,
             'res_id': self.id,
             'view_mode': 'form',

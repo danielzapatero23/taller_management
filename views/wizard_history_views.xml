@@ -6,7 +6,7 @@
             <field name="name">wizard.history.form</field>
             <field name="model">wizard.history</field>
             <field name="arch" type="xml">
-                <form string="Añadir Historial">
+                <form string="Añadir Intervención al Historial">
                     <sheet>
                         <h2 class="text-primary mt-2 mb-4">Añadir Entrada al Historial</h2>
                         <group>
@@ -15,8 +15,10 @@
                             <field name="x_event_type"/>
                             <field name="x_mileage" placeholder="Ej: 50000"/>
                         </group>
-                        <separator string="Descripción"/>
-                        <field name="description" placeholder="Añade aquí los detalles del mantenimiento, observación o revisión general..." nolabel="1" colspan="2"/>
+                        <separator string="Descripción del evento"/>
+                        <field name="description"
+                               placeholder="Ej: Cambio de aceite 5W30 + filtro. Revisión niveles frenos y dirección. Sin anomalías detectadas."
+                               nolabel="1"/>
                     </sheet>
                     <footer>
                         <button name="action_create_history" type="object" string="Guardar Historial" class="btn-primary"/>

@@ -16,204 +16,318 @@
             <t t-call="web.html_container">
                 <t t-foreach="docs" t-as="doc">
                     <t t-set="doc" t-value="doc.with_context(lang='es_ES')"/>
+                    <t t-set="COLOR" t-value="'#1b4f72'"/>
+                    <t t-set="labor_lines" t-value="doc.x_line_ids.filtered(lambda l: l.x_line_type == 'labor')"/>
+                    <t t-set="part_lines"  t-value="doc.x_line_ids.filtered(lambda l: l.x_line_type == 'part')"/>
                     <t t-call="web.external_layout">
-                        <div class="page">
-                            <div class="oe_structure"/>
+                        <div class="page" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;color:#333;">
 
-                            <!-- ── CABECERA ─────────────────────────────── -->
-                            <div class="row mb-3 pb-2" style="border-bottom:2px solid #2a3f54;">
-                                <div class="col-7">
-                                    <t t-if="doc.env.company.logo">
-                                        <img t-att-src="image_data_uri(doc.env.company.logo)"
-                                             style="max-height:65px;max-width:200px;" alt="Logo"/>
-                                    </t>
-                                    <div t-else="" style="font-size:20px;font-weight:bold;color:#2a3f54;">
-                                        <t t-out="doc.env.company.name"/>
-                                    </div>
-                                    <div style="font-size:11px;color:#888;margin-top:4px;line-height:1.8;">
-                                        <t t-if="doc.env.company.phone">
-                                            <i class="fa fa-phone"/> <t t-out="doc.env.company.phone"/><br/>
+                            <!-- ══ CABECERA ══════════════════════════════════════ -->
+                            <table style="width:100%;border-collapse:collapse;margin-bottom:18px;">
+                                <tr>
+                                    <td style="width:55%;vertical-align:top;">
+                                        <t t-if="doc.env.company.logo">
+                                            <img t-att-src="image_data_uri(doc.env.company.logo)"
+                                                 style="max-height:60px;max-width:180px;" alt=""/>
                                         </t>
-                                        <t t-if="doc.env.company.email">
-                                            <i class="fa fa-envelope"/> <t t-out="doc.env.company.email"/>
+                                        <t t-else="">
+                                            <div style="font-size:18px;font-weight:700;color:#1b4f72;">
+                                                <t t-out="doc.env.company.name"/>
+                                            </div>
                                         </t>
-                                    </div>
-                                </div>
-                                <div class="col-5 text-end">
-                                    <div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">
-                                        Resguardo de Reparación
-                                    </div>
-                                    <div style="font-size:22px;font-weight:bold;color:#2a3f54;">
-                                        <span t-field="doc.name"/>
-                                    </div>
-                                    <div style="margin-top:6px;font-size:12px;color:#555;">
-                                        <span t-field="doc.state"
-                                              style="background:#2a3f54;color:#fff;padding:2px 10px;border-radius:3px;font-size:11px;"/>
-                                    </div>
-                                    <table style="margin-top:8px;font-size:11px;color:#555;margin-left:auto;">
-                                        <tr>
-                                            <td style="padding-right:8px;color:#888;">Entrada:</td>
-                                            <td><span t-field="doc.x_entry_date"/></td>
-                                        </tr>
-                                        <t t-if="doc.x_expected_delivery_date">
+                                        <div style="margin-top:6px;font-size:10px;color:#777;line-height:1.7;">
+                                            <t t-if="doc.env.company.phone">
+                                                Tel. <t t-out="doc.env.company.phone"/><br/>
+                                            </t>
+                                            <t t-if="doc.env.company.email">
+                                                <t t-out="doc.env.company.email"/>
+                                            </t>
+                                        </div>
+                                    </td>
+                                    <td style="width:45%;vertical-align:top;text-align:right;">
+                                        <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#888;margin-bottom:3px;">
+                                            Resguardo de Reparación
+                                        </div>
+                                        <div style="font-size:24px;font-weight:700;color:#1b4f72;line-height:1;">
+                                            <span t-field="doc.name"/>
+                                        </div>
+                                        <div style="margin-top:6px;">
+                                            <span style="background:#1b4f72;color:#fff;padding:3px 10px;border-radius:3px;font-size:10px;font-weight:600;">
+                                                <span t-field="doc.state"/>
+                                            </span>
+                                            <t t-if="doc.x_priority != '0'">
+                                                <span style="background:#c0392b;color:#fff;padding:3px 8px;border-radius:3px;font-size:10px;font-weight:600;margin-left:4px;">
+                                                    <span t-field="doc.x_priority"/>
+                                                </span>
+                                            </t>
+                                        </div>
+                                        <table style="margin-top:8px;margin-left:auto;font-size:10px;color:#555;border-collapse:collapse;">
                                             <tr>
-                                                <td style="padding-right:8px;color:#888;">Entrega prevista:</td>
-                                                <td><span t-field="doc.x_expected_delivery_date"/></td>
+                                                <td style="padding-right:10px;color:#999;">Fecha entrada:</td>
+                                                <td style="font-weight:600;"><span t-field="doc.x_entry_date"/></td>
                                             </tr>
-                                        </t>
-                                    </table>
-                                </div>
-                            </div>
+                                            <t t-if="doc.x_expected_delivery_date">
+                                                <tr>
+                                                    <td style="padding-right:10px;color:#999;">Entrega prevista:</td>
+                                                    <td style="font-weight:600;"><span t-field="doc.x_expected_delivery_date"/></td>
+                                                </tr>
+                                            </t>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
 
-                            <!-- ── CLIENTE Y VEHÍCULO ───────────────────── -->
-                            <div class="row mt-3">
-                                <div class="col-6">
-                                    <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#2a3f54;font-weight:bold;border-bottom:1px solid #2a3f54;padding-bottom:3px;margin-bottom:6px;">
-                                        Cliente
-                                    </div>
-                                    <div style="font-size:12px;line-height:1.7;">
-                                        <strong><span t-field="doc.x_partner_id.name"/></strong><br/>
-                                        <t t-if="doc.x_partner_id.phone">
-                                            <span style="color:#888;">Tel.:</span> <span t-field="doc.x_partner_id.phone"/><br/>
-                                        </t>
-                                        <t t-if="doc.x_partner_id.email">
-                                            <span style="color:#888;">Email:</span> <span t-field="doc.x_partner_id.email"/>
-                                        </t>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#2a3f54;font-weight:bold;border-bottom:1px solid #2a3f54;padding-bottom:3px;margin-bottom:6px;">
-                                        Vehículo
-                                    </div>
-                                    <div style="font-size:12px;line-height:1.7;">
-                                        <strong>
-                                            <span t-field="doc.x_vehicle_id.x_brand_id.name"/>
-                                            <span t-field="doc.x_vehicle_id.x_model_id.name"/>
-                                        </strong><br/>
-                                        <span style="color:#888;">Matrícula:</span>
-                                        <strong><span t-field="doc.x_vehicle_id.x_license_plate"/></strong>
-                                        <t t-if="doc.x_vehicle_id.x_year">
-                                            · <span style="color:#888;">Año:</span> <span t-field="doc.x_vehicle_id.x_year"/>
-                                        </t>
-                                        <t t-if="doc.x_mileage_in">
-                                            <br/><span style="color:#888;">Km. entrada:</span> <span t-field="doc.x_mileage_in"/> km
-                                        </t>
-                                    </div>
-                                </div>
-                            </div>
+                            <!-- ══ CLIENTE · VEHÍCULO · RECEPCIÓN ═══════════════ -->
+                            <table style="width:100%;border-collapse:collapse;margin-bottom:14px;">
+                                <tr>
+                                    <!-- Cliente -->
+                                    <td style="width:33%;vertical-align:top;padding-right:12px;">
+                                        <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;font-weight:700;color:#1b4f72;border-bottom:2px solid #1b4f72;padding-bottom:3px;margin-bottom:7px;">
+                                            Cliente
+                                        </div>
+                                        <div style="line-height:1.8;font-size:11px;">
+                                            <strong><span t-field="doc.x_partner_id.name"/></strong><br/>
+                                            <t t-if="doc.x_partner_id.phone">
+                                                <span style="color:#888;">Tel. </span><span t-field="doc.x_partner_id.phone"/><br/>
+                                            </t>
+                                            <t t-if="doc.x_partner_id.email">
+                                                <span style="color:#888;font-size:10px;"><span t-field="doc.x_partner_id.email"/></span>
+                                            </t>
+                                        </div>
+                                    </td>
+                                    <!-- Vehículo -->
+                                    <td style="width:33%;vertical-align:top;padding-right:12px;">
+                                        <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;font-weight:700;color:#1b4f72;border-bottom:2px solid #1b4f72;padding-bottom:3px;margin-bottom:7px;">
+                                            Vehículo
+                                        </div>
+                                        <div style="line-height:1.8;font-size:11px;">
+                                            <strong>
+                                                <span t-field="doc.x_vehicle_id.x_brand_id.name"/>
+                                                <span t-field="doc.x_vehicle_id.x_model_id.name"/>
+                                            </strong><br/>
+                                            <span style="color:#888;">Matrícula </span>
+                                            <strong><span t-field="doc.x_vehicle_id.x_license_plate"/></strong>
+                                            <t t-if="doc.x_vehicle_id.x_year">
+                                                <span style="color:#aaa;"> · </span>
+                                                <span t-field="doc.x_vehicle_id.x_year"/>
+                                            </t>
+                                            <br/>
+                                            <span style="color:#888;">Combustible </span>
+                                            <span t-field="doc.x_vehicle_id.x_fuel_type"/>
+                                        </div>
+                                    </td>
+                                    <!-- Recepción -->
+                                    <td style="width:34%;vertical-align:top;">
+                                        <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;font-weight:700;color:#1b4f72;border-bottom:2px solid #1b4f72;padding-bottom:3px;margin-bottom:7px;">
+                                            Recepción
+                                        </div>
+                                        <table style="width:100%;font-size:10px;color:#555;border-collapse:collapse;">
+                                            <tr>
+                                                <td style="color:#888;padding-bottom:2px;">Km entrada</td>
+                                                <td style="font-weight:600;text-align:right;padding-bottom:2px;">
+                                                    <t t-if="doc.x_mileage_in">
+                                                        <span t-field="doc.x_mileage_in"/> km
+                                                    </t>
+                                                    <t t-else="">—</t>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="color:#888;padding-bottom:2px;">Combustible</td>
+                                                <td style="font-weight:600;text-align:right;padding-bottom:2px;">
+                                                    <t t-if="doc.x_fuel_level">
+                                                        <span t-field="doc.x_fuel_level"/>
+                                                    </t>
+                                                    <t t-else="">—</t>
+                                                </td>
+                                            </tr>
+                                            <t t-if="doc.x_mechanic_id">
+                                                <tr>
+                                                    <td style="color:#888;padding-bottom:2px;">Mecánico</td>
+                                                    <td style="font-weight:600;text-align:right;padding-bottom:2px;">
+                                                        <span t-field="doc.x_mechanic_id"/>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
 
-                            <!-- ── MECÁNICO ─────────────────────────────── -->
-                            <t t-if="doc.x_mechanic_id">
-                                <div style="margin-top:10px;padding:6px 10px;background:#f8f9fa;border-radius:4px;font-size:11px;color:#555;">
-                                    <i class="fa fa-wrench" style="color:#2a3f54;"/>
-                                    <strong>Mecánico:</strong> <span t-field="doc.x_mechanic_id"/>
-                                    <t t-if="doc.x_category">
-                                        &amp;nbsp;·&amp;nbsp;<span t-field="doc.x_category"/>
-                                    </t>
-                                </div>
+                            <!-- Avería declarada y estado del vehículo -->
+                            <t t-if="doc.x_customer_complaint or doc.x_vehicle_entry_state">
+                                <table style="width:100%;border-collapse:collapse;background:#fafafa;border:1px solid #e0e0e0;border-radius:3px;margin-bottom:14px;">
+                                    <tr>
+                                        <t t-if="doc.x_customer_complaint">
+                                            <td style="padding:8px 12px;vertical-align:top;width:50%;font-size:11px;">
+                                                <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;font-weight:700;color:#555;margin-bottom:4px;">Avería declarada</div>
+                                                <span t-field="doc.x_customer_complaint"/>
+                                            </td>
+                                        </t>
+                                        <t t-if="doc.x_vehicle_entry_state">
+                                            <td style="padding:8px 12px;vertical-align:top;font-size:11px;border-left:1px solid #e0e0e0;">
+                                                <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;font-weight:700;color:#555;margin-bottom:4px;">Estado al entrar</div>
+                                                <span t-field="doc.x_vehicle_entry_state"/>
+                                            </td>
+                                        </t>
+                                    </tr>
+                                </table>
                             </t>
 
-                            <!-- ── LÍNEAS DE TRABAJO ────────────────────── -->
-                            <div style="margin-top:16px;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#2a3f54;font-weight:bold;border-bottom:2px solid #2a3f54;padding-bottom:3px;margin-bottom:0;">
+                            <!-- ══ LÍNEAS DE TRABAJO (agrupadas) ════════════════ -->
+                            <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;color:#1b4f72;border-bottom:2px solid #1b4f72;padding-bottom:4px;margin-bottom:0;">
                                 Detalle de trabajos y recambios
                             </div>
-                            <table class="table table-sm" style="border:1px solid #dee2e6;border-top:none;font-size:12px;margin-bottom:0;">
-                                <thead style="background:#f8f9fa;">
-                                    <tr>
-                                        <th style="width:10%;border-bottom:1px solid #dee2e6;">Tipo</th>
-                                        <th style="border-bottom:1px solid #dee2e6;">Descripción</th>
-                                        <th class="text-end" style="width:10%;border-bottom:1px solid #dee2e6;">Cant.</th>
-                                        <th class="text-end" style="width:15%;border-bottom:1px solid #dee2e6;">Precio unit.</th>
-                                        <th class="text-end" style="width:15%;border-bottom:1px solid #dee2e6;">Subtotal</th>
+
+                            <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:0;">
+                                <colgroup>
+                                    <col style="width:48%;"/>
+                                    <col style="width:12%;"/>
+                                    <col style="width:20%;"/>
+                                    <col style="width:20%;"/>
+                                </colgroup>
+                                <thead>
+                                    <tr style="background:#eaf0f8;">
+                                        <th style="padding:6px 8px;text-align:left;font-weight:600;font-size:10px;color:#1b4f72;border-bottom:1px solid #c8d8e8;">Descripción</th>
+                                        <th style="padding:6px 8px;text-align:center;font-weight:600;font-size:10px;color:#1b4f72;border-bottom:1px solid #c8d8e8;">Cant.</th>
+                                        <th style="padding:6px 8px;text-align:right;font-weight:600;font-size:10px;color:#1b4f72;border-bottom:1px solid #c8d8e8;">Precio unit.</th>
+                                        <th style="padding:6px 8px;text-align:right;font-weight:600;font-size:10px;color:#1b4f72;border-bottom:1px solid #c8d8e8;">Subtotal</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <t t-foreach="doc.x_line_ids" t-as="line">
+                                    <!-- GRUPO: Mano de obra -->
+                                    <t t-if="labor_lines">
                                         <tr>
-                                            <td>
-                                                <span t-field="line.x_line_type"
-                                                      t-attf-style="background:{{ '#198754' if line.x_line_type == 'labor' else '#0d6efd' }};color:#fff;padding:2px 6px;border-radius:3px;font-size:10px;white-space:nowrap;"/>
+                                            <td colspan="4" style="padding:8px 8px 4px;font-size:10px;font-weight:700;color:#1b4f72;background:#f0f4f8;letter-spacing:0.5px;text-transform:uppercase;">
+                                                &#x1F527; Mano de obra
                                             </td>
-                                            <td>
-                                                <t t-if="line.x_product_id">
-                                                    <span t-field="line.x_product_id.name"/>
-                                                </t>
-                                                <t t-else="">
-                                                    <span t-field="line.description"/>
-                                                </t>
-                                            </td>
-                                            <td class="text-end"><span t-field="line.x_quantity"/></td>
-                                            <td class="text-end">
-                                                <span t-field="line.x_price_unit"
+                                        </tr>
+                                        <t t-foreach="labor_lines" t-as="line">
+                                            <tr style="border-bottom:1px solid #f0f0f0;">
+                                                <td style="padding:7px 8px 7px 16px;vertical-align:top;">
+                                                    <div style="font-weight:600;color:#222;">
+                                                        <t t-if="line.x_product_id">
+                                                            <span t-field="line.x_product_id.name"/>
+                                                        </t>
+                                                        <t t-else="">
+                                                            <span t-field="line.description"/>
+                                                        </t>
+                                                    </div>
+                                                    <t t-if="line.x_product_id and line.description and line.description != line.x_product_id.name">
+                                                        <div style="color:#777;font-size:10px;margin-top:2px;">
+                                                            <span t-field="line.description"/>
+                                                        </div>
+                                                    </t>
+                                                </td>
+                                                <td style="padding:7px 8px;text-align:center;vertical-align:middle;color:#555;">
+                                                    <span t-field="line.x_quantity"/>h
+                                                </td>
+                                                <td style="padding:7px 8px;text-align:right;vertical-align:middle;">
+                                                    <span t-field="line.x_price_unit"
+                                                          t-options='{"widget":"monetary","display_currency":doc.env.company.currency_id}'/>
+                                                </td>
+                                                <td style="padding:7px 8px;text-align:right;vertical-align:middle;font-weight:600;">
+                                                    <span t-field="line.x_subtotal"
+                                                          t-options='{"widget":"monetary","display_currency":doc.env.company.currency_id}'/>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                        <tr style="background:#f7f9fb;">
+                                            <td colspan="3" style="padding:5px 8px;text-align:right;font-size:10px;color:#555;">Subtotal mano de obra</td>
+                                            <td style="padding:5px 8px;text-align:right;font-weight:700;font-size:11px;color:#1b4f72;">
+                                                <span t-field="doc.x_labor_total"
                                                       t-options='{"widget":"monetary","display_currency":doc.env.company.currency_id}'/>
                                             </td>
-                                            <td class="text-end">
-                                                <span t-field="line.x_subtotal"
+                                        </tr>
+                                    </t>
+
+                                    <!-- GRUPO: Recambios -->
+                                    <t t-if="part_lines">
+                                        <tr>
+                                            <td colspan="4" style="padding:8px 8px 4px;font-size:10px;font-weight:700;color:#1b4f72;background:#f0f4f8;letter-spacing:0.5px;text-transform:uppercase;">
+                                                &#x1F527; Recambios
+                                            </td>
+                                        </tr>
+                                        <t t-foreach="part_lines" t-as="line">
+                                            <tr style="border-bottom:1px solid #f0f0f0;">
+                                                <td style="padding:7px 8px 7px 16px;vertical-align:top;">
+                                                    <div style="font-weight:600;color:#222;">
+                                                        <t t-if="line.x_product_id">
+                                                            <span t-field="line.x_product_id.name"/>
+                                                        </t>
+                                                        <t t-else="">
+                                                            <span t-field="line.description"/>
+                                                        </t>
+                                                    </div>
+                                                    <t t-if="line.x_product_id and line.description and line.description != line.x_product_id.name">
+                                                        <div style="color:#777;font-size:10px;margin-top:2px;">
+                                                            <span t-field="line.description"/>
+                                                        </div>
+                                                    </t>
+                                                </td>
+                                                <td style="padding:7px 8px;text-align:center;vertical-align:middle;color:#555;">
+                                                    <span t-field="line.x_quantity"/> ud.
+                                                </td>
+                                                <td style="padding:7px 8px;text-align:right;vertical-align:middle;">
+                                                    <span t-field="line.x_price_unit"
+                                                          t-options='{"widget":"monetary","display_currency":doc.env.company.currency_id}'/>
+                                                </td>
+                                                <td style="padding:7px 8px;text-align:right;vertical-align:middle;font-weight:600;">
+                                                    <span t-field="line.x_subtotal"
+                                                          t-options='{"widget":"monetary","display_currency":doc.env.company.currency_id}'/>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                        <tr style="background:#f7f9fb;">
+                                            <td colspan="3" style="padding:5px 8px;text-align:right;font-size:10px;color:#555;">Subtotal recambios</td>
+                                            <td style="padding:5px 8px;text-align:right;font-weight:700;font-size:11px;color:#1b4f72;">
+                                                <span t-field="doc.x_parts_total"
                                                       t-options='{"widget":"monetary","display_currency":doc.env.company.currency_id}'/>
                                             </td>
                                         </tr>
                                     </t>
                                 </tbody>
+
+                                <!-- TOTAL GLOBAL -->
+                                <tfoot>
+                                    <tr style="background:#1b4f72;">
+                                        <td colspan="3" style="padding:9px 12px;text-align:right;color:#fff;font-weight:700;font-size:12px;">
+                                            TOTAL
+                                        </td>
+                                        <td style="padding:9px 12px;text-align:right;color:#fff;font-weight:700;font-size:14px;">
+                                            <span t-field="doc.x_total_amount"
+                                                  t-options='{"widget":"monetary","display_currency":doc.env.company.currency_id}'/>
+                                        </td>
+                                    </tr>
+                                </tfoot>
                             </table>
 
-                            <!-- ── TOTALES ──────────────────────────────── -->
-                            <div class="row justify-content-end mt-0">
-                                <div class="col-5">
-                                    <table class="table table-sm" style="border:1px solid #dee2e6;border-top:none;font-size:12px;margin-bottom:0;">
-                                        <t t-if="doc.x_labor_total">
-                                            <tr>
-                                                <td style="color:#555;">Mano de obra</td>
-                                                <td class="text-end">
-                                                    <span t-field="doc.x_labor_total"
-                                                          t-options='{"widget":"monetary","display_currency":doc.env.company.currency_id}'/>
-                                                </td>
-                                            </tr>
-                                        </t>
-                                        <t t-if="doc.x_parts_total">
-                                            <tr>
-                                                <td style="color:#555;">Recambios</td>
-                                                <td class="text-end">
-                                                    <span t-field="doc.x_parts_total"
-                                                          t-options='{"widget":"monetary","display_currency":doc.env.company.currency_id}'/>
-                                                </td>
-                                            </tr>
-                                        </t>
-                                        <tr style="border-top:2px solid #2a3f54;font-weight:bold;">
-                                            <td>Total</td>
-                                            <td class="text-end">
-                                                <span t-field="doc.x_total_amount"
-                                                      t-options='{"widget":"monetary","display_currency":doc.env.company.currency_id}'/>
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </div>
-                            </div>
-
-                            <!-- ── OBSERVACIONES ────────────────────────── -->
+                            <!-- ══ OBSERVACIONES ═════════════════════════════════ -->
                             <t t-if="doc.x_note">
-                                <div style="border-left:3px solid #2a3f54;padding:6px 10px;background:#f8f9fa;font-size:12px;margin-top:10px;">
-                                    <strong>Observaciones:</strong> <span t-field="doc.x_note"/>
+                                <div style="margin-top:12px;padding:8px 12px;background:#fffbf0;border-left:3px solid #f39c12;font-size:11px;border-radius:0 3px 3px 0;">
+                                    <strong>Observaciones:</strong>
+                                    <span t-field="doc.x_note"/>
                                 </div>
                             </t>
 
-                            <!-- ── CLÁUSULAS ────────────────────────────── -->
-                            <div class="mt-4" style="font-size:10px;color:#777;border-top:1px solid #ddd;padding-top:8px;">
-                                <strong>Condiciones:</strong>
-                                Garantía de 3 meses o 2.000 km (lo primero). El taller no responde de objetos en el interior.
-                                Pasados 3 días desde aviso de finalización podrán aplicarse gastos de custodia.
-                                <div class="row mt-3">
-                                    <div class="col-6 text-center">
-                                        <br/>
-                                        <p style="border-top:1px solid #999;width:70%;margin:0 auto;padding-top:4px;font-size:11px;">Firma del Cliente</p>
-                                    </div>
-                                    <div class="col-6 text-center">
-                                        <br/>
-                                        <p style="border-top:1px solid #999;width:70%;margin:0 auto;padding-top:4px;font-size:11px;">Sello y Firma del Taller</p>
-                                    </div>
-                                </div>
+                            <!-- ══ CONDICIONES Y FIRMAS ══════════════════════════ -->
+                            <div style="margin-top:16px;padding-top:10px;border-top:1px solid #ddd;font-size:9px;color:#888;line-height:1.7;">
+                                <strong style="color:#555;">Condiciones:</strong>
+                                Garantía de <span t-field="doc.x_warranty_months"/> meses o 2.000 km (lo primero), conforme al RD 1457/1986.
+                                El taller no se responsabiliza de objetos dejados en el interior del vehículo.
+                                Pasados 3 días desde la notificación de finalización podrán aplicarse gastos de custodia.
                             </div>
+                            <table style="width:100%;margin-top:24px;border-collapse:collapse;">
+                                <tr>
+                                    <td style="width:45%;text-align:center;padding-top:32px;border-top:1px solid #bbb;font-size:10px;color:#666;">
+                                        Firma y DNI del Cliente
+                                    </td>
+                                    <td style="width:10%;"/>
+                                    <td style="width:45%;text-align:center;padding-top:32px;border-top:1px solid #bbb;font-size:10px;color:#666;">
+                                        Sello y Firma del Taller
+                                    </td>
+                                </tr>
+                            </table>
 
-                            <div class="oe_structure"/>
                         </div>
                     </t>
                 </t>

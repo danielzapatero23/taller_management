@@ -12,7 +12,6 @@
                     </header>
                     <sheet>
                         
-                        <!-- paso 1 cliente -->
                         <div invisible="x_step != '1'">
                             <h2 class="text-primary mt-2 mb-4">Seleccionar Cliente</h2>
                             <group>
@@ -34,9 +33,8 @@
                             </group>
                         </div>
 
-                        <!-- paso 2 vehiculo -->
                         <div invisible="x_step != '2'">
-                            <h2 class="text-primary mt-2 mb-4">Asignar Vehiculo</h2>
+                            <h2 class="text-primary mt-2 mb-4">Asignar Vehículo</h2>
                             <group>
                                 <field name="x_vehicle_action" widget="radio" options="{'horizontal': true}"/>
                             </group>
@@ -55,13 +53,12 @@
                                     <group>
                                         <field name="x_new_year" placeholder="Ej: 2019"/>
                                         <field name="x_new_fuel_type"/>
-                                        <field name="x_new_color" placeholder="Ej: Negro"/>
+                                        <field name="x_new_color"/>
                                     </group>
                                 </group>
                             </div>
                         </div>
 
-                        <!-- paso 3 cita -->
                         <div invisible="x_step != '3'">
                             <h2 class="text-primary mt-2 mb-4">Detalles de la Cita</h2>
                             <group class="mt-4">
@@ -70,7 +67,7 @@
                                     <field name="x_service_type"/>
                                 </group>
                                 <group>
-                                    <field name="x_notes" placeholder="Observaciones adicionales para el mecanico..."/>
+                                    <field name="x_notes" placeholder="Observaciones adicionales para el mecánico..."/>
                                 </group>
                             </group>
                         </div>

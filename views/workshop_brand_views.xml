@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- vistas de las marcas -->
     <record id="view_workshop_brand_tree" model="ir.ui.view">
         <field name="name">workshop.brand.tree</field>
         <field name="model">workshop.brand</field>
@@ -40,7 +39,6 @@
         </field>
     </record>
 
-    <!-- vistas de los modelos -->
     <record id="view_workshop_model_form" model="ir.ui.view">
         <field name="name">workshop.model.form</field>
         <field name="model">workshop.model</field>
@@ -64,7 +62,6 @@
         </field>
     </record>
 
-    <!-- accion y menu -->
     <record id="action_workshop_brand" model="ir.actions.act_window">
         <field name="name">Marcas</field>
         <field name="res_model">workshop.brand</field>

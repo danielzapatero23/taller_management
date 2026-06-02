@@ -1,5 +1,6 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
+from markupsafe import Markup
 from datetime import date, timedelta, datetime
 import logging
 
@@ -58,6 +59,18 @@ class WorkshopAppointment(models.Model):
         string="Orden de reparación",
         readonly=True,
     )
+    x_mechanic_id = fields.Many2one(
+        comodel_name="hr.employee",
+        string="Mecánico asignado",
+        domain=[('x_is_mechanic', '=', True)],
+        tracking=True,
+    )
+    x_duration = fields.Float(string="Duración estimada (h)", default=1.0)
+    x_date_end = fields.Datetime(
+        string="Fin previsto",
+        compute="_compute_date_end",
+        store=True,
+    )
     x_notes = fields.Text(string="Observaciones")
     x_reminder_sent = fields.Boolean(
         string="Recordatorio enviado",
@@ -66,6 +79,42 @@ class WorkshopAppointment(models.Model):
         help="Marca automática cuando el cron ha enviado el recordatorio por email.",
     )
 
+    # Calcula el fin previsto sumando la duración estimada a la hora de inicio de la cita
+    @api.depends('x_date_appointment', 'x_duration')
+    def _compute_date_end(self):
+        for rec in self:
+            if rec.x_date_appointment and rec.x_duration:
+                rec.x_date_end = rec.x_date_appointment + timedelta(hours=rec.x_duration)
+            else:
+                rec.x_date_end = rec.x_date_appointment
+
+    # Impide asignar al mismo mecánico dos citas con horarios solapados
+    @api.constrains('x_date_appointment', 'x_date_end', 'x_mechanic_id')
+    def _check_mechanic_overlap(self):
+        for rec in self:
+            if not rec.x_mechanic_id or not rec.x_date_appointment or not rec.x_date_end:
+                continue
+            overlapping = self.search([
+                ('id', '!=', rec.id),
+                ('x_mechanic_id', '=', rec.x_mechanic_id.id),
+                ('state', 'not in', ['done', 'cancelled']),
+                ('x_date_appointment', '<', rec.x_date_end),
+                ('x_date_end', '>', rec.x_date_appointment),
+            ])
+            if overlapping:
+                raise ValidationError(
+                    _(
+                        "El mecánico %s ya tiene una cita en ese horario:\n"
+                        "%s (%s – %s)"
+                    ) % (
+                        rec.x_mechanic_id.name,
+                        overlapping[0].name,
+                        overlapping[0].x_date_appointment,
+                        overlapping[0].x_date_end,
+                    )
+                )
+
+    # Valida que la fecha de cita esté dentro del rango permitido de ±2 años
     @api.constrains('x_date_appointment')
     def _check_date_appointment(self):
         limite_pasado = datetime.now().replace(tzinfo=None) - timedelta(days=730)  # 2 años atrás
@@ -81,8 +130,7 @@ class WorkshopAppointment(models.Model):
                 if dt > limite_futuro:
                     raise ValidationError("La fecha de la cita no puede estar a más de 2 años en el futuro.")
 
-    # reescribo la funcion create para que ponga el numero de cita bien
-    # asi odoo usa la secuencia y no pongo Nueva Cita todo el rato
+    # Asigna el número de secuencia automático al crear una nueva cita
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -90,20 +138,19 @@ class WorkshopAppointment(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code('workshop.appointment') or _('Nueva Cita')
         return super().create(vals_list)
 
-    # funcion del boton confirmar
+    # Confirma la cita pasando su estado a "confirmada"
     def action_confirm(self):
-        self.state = 'confirmed'
+        self.write({'state': 'confirmed'})
 
-    # cancelar cita
+    # Cancela la cita
     def action_cancel(self):
         self.write({'state': 'cancelled'})
 
-    # cita hecha
+    # Marca la cita como realizada
     def action_done(self):
         self.write({'state': 'done'})
 
-    # funcion que crea una reparacion nueva a partir de la cita actual
-    # le paso el cliente y el coche para que se auto rellene
+    # Crea una orden de reparación desde la cita y pasa el estado a "en taller"
     def action_create_repair(self):
         repair = self.env['workshop.repair'].create({
             'x_partner_id': self.x_partner_id.id,
@@ -121,7 +168,7 @@ class WorkshopAppointment(models.Model):
             'view_mode': 'form',
         }
     
-    # metodo que abre la ficha del cliente por si hay que cambiar el email
+    # Abre la ficha del cliente vinculado a la cita en modo formulario
     def action_open_partner(self):
         self.ensure_one()
         return {
@@ -132,8 +179,7 @@ class WorkshopAppointment(models.Model):
             'target': 'current',
         }
 
-    # este es el cron que mando el email a los clientes
-    # busca a los de mañana y usa el send_mail de odoo, si no tiene mail le pongo una nota al taller
+    # Cron: envía recordatorio por email a todas las citas confirmadas del día siguiente
     @api.model
     def _cron_send_reminders(self):
         tomorrow_start = fields.Datetime.now().replace(
@@ -156,7 +202,6 @@ class WorkshopAppointment(models.Model):
         for appointment in appointments:
             try:
                 if template and appointment.x_partner_id.email:
-                    # mando el correo si el cliente tiene email puesto y el servidor funciona
                     template.send_mail(appointment.id, force_send=True)
                     _logger.info(
                         "Recordatorio email enviado a %s para cita %s",
@@ -164,14 +209,13 @@ class WorkshopAppointment(models.Model):
                         appointment.name,
                     )
                 else:
-                    # si no tiene email, pongo una nota en el programa para que lo sepamos
                     appointment.message_post(
-                        body=_(
+                        body=Markup(_(
                             "<b>Recordatorio automático:</b> La cita está programada para mañana "
                             "(<b>%s</b>). "
                             "El cliente <b>%s</b> no tiene email registrado; "
                             "se recomienda contactarle por teléfono."
-                        ) % (
+                        )) % (
                             appointment.x_date_appointment,
                             appointment.x_partner_id.name,
                         ),
@@ -191,7 +235,7 @@ class WorkshopAppointment(models.Model):
             "Cron recordatorios: %d citas procesadas.", len(appointments)
         )
 
-    # el otro cron que cierra citas solas si ya ha pasado la fecha
+    # Cron: cancela automáticamente las citas confirmadas cuya fecha de inicio ya ha pasado
     @api.model
     def _cron_close_expired(self):
         now = fields.Datetime.now()
@@ -201,14 +245,14 @@ class WorkshopAppointment(models.Model):
         ])
 
         if expired:
-            expired.write({'state': 'done'})
+            expired.write({'state': 'cancelled'})
             for appointment in expired:
                 appointment.message_post(
-                    body=_("Cita marcada como <b>Realizada</b> automáticamente por el sistema."),
+                    body=Markup(_("Cita <b>cancelada automáticamente</b> por el sistema: la fecha ha pasado sin registrar asistencia del cliente.")),
                     message_type='comment',
                     subtype_xmlid='mail.mt_note',
                 )
             _logger.info(
-                "Cron cierre expiradas: %d citas cerradas automáticamente.",
+                "Cron cierre expiradas: %d citas canceladas automáticamente.",
                 len(expired),
             )

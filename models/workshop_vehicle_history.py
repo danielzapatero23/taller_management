@@ -14,7 +14,7 @@ class WorkshopVehicleHistory(models.Model):
             ("repair", "Reparación"),
             ("maintenance", "Mantenimiento"),
             ("inspection", "Inspección"),
-            ("x_note", "Nota"),
+            ("note", "Nota"),
         ],
         string="Tipo",
         default="repair"

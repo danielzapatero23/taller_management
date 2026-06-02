@@ -5,10 +5,7 @@ import logging
 
 _logger = logging.getLogger(__name__)
 
-# url de una lista de marcas de coches europeos
 EUROPEAN_CATALOG_URL = "https://raw.githubusercontent.com/matthlavacka/car-list/master/car-list.json"
-
-# url de la api de marcas de usa
 NHTSA_MODELS_URL = "https://vpic.nhtsa.dot.gov/api/vehicles/getmodelsformake/{}?format=json"
 
 
@@ -32,7 +29,7 @@ class WorkshopBrand(models.Model):
         ('brand_name_unique', 'unique(name)', 'Esta marca ya existe')
     ]
 
-    # esto hace que el nombre de la marca siempre este en mayusculas al guardar
+    # Normaliza el nombre de la marca a mayúsculas antes de guardar
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -40,27 +37,24 @@ class WorkshopBrand(models.Model):
                 vals['name'] = vals['name'].upper()
         return super().create(vals_list)
 
-    # lo mismo pero cuando editas una marca ya creada
+    # Normaliza el nombre de la marca a mayúsculas al editar
     def write(self, vals):
         if 'name' in vals:
             vals['name'] = vals['name'].upper()
         return super().write(vals)
 
-    # cuenta cuantos modelos tiene cada marca
+    # Cuenta el número de modelos asociados a la marca
     @api.depends("x_model_ids")
     def _compute_model_count(self):
         for rec in self:
             rec.x_model_count = len(rec.x_model_ids)
 
-
-    # este es el boton gordo que se conecta a internet para bajar todas las marcas del mundo
-    # usa una lista de github para europa y otra de usa para marcas americanas
     @api.model
     def action_load_popular_brands(self):
+        """Carga el catálogo completo de marcas y modelos desde GitHub (Europa) y NHTSA (EE.UU.)."""
         brands_added = 0
         models_added = 0
 
-        # ---- FUENTE 1: Catálogo europeo ----
         try:
             resp = requests.get(EUROPEAN_CATALOG_URL, timeout=15)
             resp.raise_for_status()
@@ -76,9 +70,7 @@ class WorkshopBrand(models.Model):
                     brand = self.create({'name': brand_name})
                     brands_added += 1
 
-                existing_models = set(
-                    m.name.lower() for m in brand.x_model_ids
-                )
+                existing_models = set(m.name.lower() for m in brand.x_model_ids)
                 for model_name in item.get("models", []):
                     model_name = model_name.strip()
                     if model_name and model_name.lower() not in existing_models:
@@ -92,7 +84,6 @@ class WorkshopBrand(models.Model):
         except Exception as e:
             _logger.warning("Error cargando catálogo europeo: %s", e)
 
-        # estas marcas son las que faltan en la lista de antes, son las americanas
         american_extra = [
             "Chevrolet", "Dodge", "GMC", "Buick", "Cadillac",
             "Jeep", "Lincoln", "Chrysler", "Ram", "Tesla",
@@ -115,7 +106,7 @@ class WorkshopBrand(models.Model):
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
-                'title': 'Catalogo Completo Cargado',
+                'title': 'Catálogo Completo Cargado',
                 'message': (
                     f"Se han importado {brands_added} marcas nuevas "
                     f"y {models_added} modelos (fuentes: Europa + NHTSA USA)."
@@ -125,9 +116,8 @@ class WorkshopBrand(models.Model):
             }
         }
 
-
-    # boton para bajar los modelos de una marca en concreto desde la api de usa
     def action_load_models_from_api(self):
+        """Carga los modelos de esta marca desde la API NHTSA."""
         self.ensure_one()
         try:
             added = self._load_nhtsa_models(self)
@@ -144,8 +134,7 @@ class WorkshopBrand(models.Model):
         except Exception as e:
             raise UserError(f"Error al conectar con NHTSA: {str(e)}")
 
-
-    # funcion interna que hace la peticion a la api de internet y guarda los modelos
+    # Descarga modelos para una marca desde la API NHTSA e inserta los que no existen
     def _load_nhtsa_models(self, brand):
         url = NHTSA_MODELS_URL.format(requests.utils.quote(brand.name))
         resp = requests.get(url, timeout=10)

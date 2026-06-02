@@ -22,19 +22,20 @@
                     <sheet>
                         <separator string="Información del registro"/>
                         <group>
-                            <field name="x_vehicle_id" placeholder="Ej: Seleccionar vehículo del cliente…"/>
-                            <field name="x_repair_id" placeholder="Ej: Seleccionar reparación asociada…"/>
-                        </group>
-                        <group>
                             <group>
-                                <field name="date" placeholder="Ej: 04/03/2026"/>
-                                <field name="x_mileage"  placeholder="Ej: 125.000"/>
+                                <field name="x_vehicle_id" placeholder="Seleccionar vehículo…" options="{'no_open': True}"/>
+                                <field name="x_repair_id" placeholder="Seleccionar reparación asociada…" options="{'no_open': True}"/>
                             </group>
-                        <separator string="Descripción"/>
                             <group>
-                                <field name="description" placeholder="Ej: Cambio de aceite y filtro"/>
+                                <field name="date"/>
+                                <field name="x_mileage" placeholder="Ej: 125000"/>
+                                <field name="x_event_type"/>
                             </group>
                         </group>
+                        <separator string="Descripción del evento"/>
+                        <field name="description"
+                               placeholder="Ej: Cambio de aceite 5W30, filtro de aceite y filtro de aire. Próximo cambio a los 15.000 km."
+                               nolabel="1"/>
                     </sheet>
                 </form>
             </field>

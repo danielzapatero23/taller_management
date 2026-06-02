@@ -17,10 +17,10 @@
     'author': "Daniel Zapatero",
     'website': "",
     'category': 'Services/Field Service',
-    'version': '17.0.1.0.0',
+    'version': '17.0.1.0.1',
     'license': 'LGPL-3',
 
-    'depends': ['base', 'hr', 'product', 'account', 'mail', 'hr_attendance'],
+    'depends': ['base', 'hr', 'product', 'account', 'mail', 'hr_attendance', 'portal', 'purchase'],
 
     'data': [
         'security/ir.model.access.csv',
@@ -28,8 +28,9 @@
         'data/mail_template_appointment.xml',
         'data/ir_cron_data.xml',
         'report/report_repair.xml',
+        'report/report_presupuesto.xml',
         'report/report_vehicle.xml',
-        'views/templates.xml',
+        'views/portal_templates.xml',
         'views/workshop_appointment_views.xml',
         'views/workshop_vehicle_views.xml',
         'views/workshop_brand_views.xml',
@@ -44,7 +45,6 @@
         'views/wizard_history_views.xml',
         'views/workshop_vehicle_history_views.xml',
         'views/res_partner_views.xml',
-        'views/views.xml',
         'views/menus.xml',
     ],
     'demo': [

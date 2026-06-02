@@ -16,110 +16,151 @@
             <t t-call="web.html_container">
                 <t t-foreach="docs" t-as="doc">
                     <t t-set="doc" t-value="doc.with_context(lang='es_ES')"/>
+                    <t t-set="COLOR" t-value="'#2a3f54'"/>
                     <t t-call="web.external_layout">
-                        <div class="page">
-                            <div class="oe_structure"/>
+                        <div class="page" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;color:#333;">
 
-                            <!-- ── CABECERA ─────────────────────────────── -->
-                            <div class="row mb-3 pb-2" style="border-bottom:2px solid #2a3f54;">
-                                <div class="col-7">
-                                    <t t-if="doc.env.company.logo">
-                                        <img t-att-src="image_data_uri(doc.env.company.logo)"
-                                             style="max-height:65px;max-width:200px;" alt="Logo"/>
-                                    </t>
-                                    <div t-else="" style="font-size:20px;font-weight:bold;color:#2a3f54;">
-                                        <t t-out="doc.env.company.name"/>
-                                    </div>
-                                    <div style="font-size:11px;color:#888;margin-top:4px;line-height:1.8;">
-                                        <t t-if="doc.env.company.phone">
-                                            <i class="fa fa-phone"/> <t t-out="doc.env.company.phone"/><br/>
+                            <!-- ══ CABECERA ══════════════════════════════════════ -->
+                            <table style="width:100%;border-collapse:collapse;margin-bottom:18px;">
+                                <tr>
+                                    <td style="width:55%;vertical-align:top;">
+                                        <t t-if="doc.env.company.logo">
+                                            <img t-att-src="image_data_uri(doc.env.company.logo)"
+                                                 style="max-height:60px;max-width:180px;" alt=""/>
                                         </t>
-                                        <t t-if="doc.env.company.email">
-                                            <i class="fa fa-envelope"/> <t t-out="doc.env.company.email"/>
+                                        <t t-else="">
+                                            <div style="font-size:18px;font-weight:700;color:#2a3f54;">
+                                                <t t-out="doc.env.company.name"/>
+                                            </div>
                                         </t>
-                                    </div>
-                                </div>
-                                <div class="col-5 text-end">
-                                    <div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">
-                                        Ficha de Vehículo
-                                    </div>
-                                    <div style="font-size:22px;font-weight:bold;color:#2a3f54;">
-                                        <span t-field="doc.x_license_plate"/>
-                                    </div>
-                                    <div style="font-size:13px;color:#555;margin-top:2px;">
-                                        <span t-field="doc.x_brand_id.name"/>
-                                        <span t-field="doc.x_model_id.name"/>
-                                        <t t-if="doc.x_year"> · <span t-field="doc.x_year"/></t>
-                                    </div>
-                                    <t t-if="doc.image_1920">
-                                        <img t-att-src="image_data_uri(doc.image_1920)"
-                                             style="max-height:75px;margin-top:6px;border-radius:4px;" alt="Vehículo"/>
-                                    </t>
-                                </div>
-                            </div>
+                                        <div style="margin-top:6px;font-size:10px;color:#777;line-height:1.7;">
+                                            <t t-if="doc.env.company.phone">
+                                                Tel. <t t-out="doc.env.company.phone"/><br/>
+                                            </t>
+                                            <t t-if="doc.env.company.email">
+                                                <t t-out="doc.env.company.email"/>
+                                            </t>
+                                        </div>
+                                    </td>
+                                    <td style="width:45%;vertical-align:top;text-align:right;">
+                                        <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#888;margin-bottom:3px;">
+                                            Ficha de Vehículo
+                                        </div>
+                                        <div style="font-size:24px;font-weight:700;color:#2a3f54;line-height:1;">
+                                            <span t-field="doc.x_license_plate"/>
+                                        </div>
+                                        <div style="font-size:13px;color:#555;margin-top:4px;font-weight:600;">
+                                            <span t-field="doc.x_brand_id.name"/>
+                                            <span t-field="doc.x_model_id.name"/>
+                                            <t t-if="doc.x_year">
+                                                <span style="color:#aaa;"> · </span>
+                                                <span t-field="doc.x_year"/>
+                                            </t>
+                                        </div>
+                                        <t t-if="doc.image_1920">
+                                            <div style="margin-top:6px;">
+                                                <img t-att-src="image_data_uri(doc.image_1920)"
+                                                     style="max-height:70px;max-width:160px;border-radius:4px;" alt=""/>
+                                            </div>
+                                        </t>
+                                    </td>
+                                </tr>
+                            </table>
 
-                            <!-- ── PROPIETARIO Y DATOS TÉCNICOS ─────────── -->
-                            <div class="row mt-3">
-                                <div class="col-6">
-                                    <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#2a3f54;font-weight:bold;border-bottom:1px solid #2a3f54;padding-bottom:3px;margin-bottom:6px;">
-                                        Propietario
-                                    </div>
-                                    <div style="font-size:12px;line-height:1.7;">
-                                        <strong><span t-field="doc.x_owner_id.name"/></strong><br/>
-                                        <t t-if="doc.x_owner_id.phone">
-                                            <span style="color:#888;">Tel.:</span> <span t-field="doc.x_owner_id.phone"/><br/>
-                                        </t>
-                                        <t t-if="doc.x_owner_id.email">
-                                            <span style="color:#888;">Email:</span> <span t-field="doc.x_owner_id.email"/>
-                                        </t>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#2a3f54;font-weight:bold;border-bottom:1px solid #2a3f54;padding-bottom:3px;margin-bottom:6px;">
-                                        Datos técnicos
-                                    </div>
-                                    <table style="font-size:12px;width:100%;">
-                                        <tr><td style="color:#888;padding-right:10px;">VIN</td><td><span t-field="doc.x_vin"/></td></tr>
-                                        <tr><td style="color:#888;">Combustible</td><td><span t-field="doc.x_fuel_type"/></td></tr>
-                                        <tr><td style="color:#888;">Color</td><td><span t-field="doc.color"/></td></tr>
-                                        <tr><td style="color:#888;">Kilometraje</td><td><strong><span t-field="doc.x_mileage"/> km</strong></td></tr>
-                                    </table>
-                                </div>
-                            </div>
+                            <!-- ══ PROPIETARIO Y DATOS TÉCNICOS ═════════════════ -->
+                            <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
+                                <tr>
+                                    <!-- Propietario -->
+                                    <td style="width:48%;vertical-align:top;padding-right:16px;">
+                                        <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;font-weight:700;color:#2a3f54;border-bottom:2px solid #2a3f54;padding-bottom:3px;margin-bottom:7px;">
+                                            Propietario
+                                        </div>
+                                        <div style="line-height:1.8;font-size:11px;">
+                                            <strong><span t-field="doc.x_owner_id.name"/></strong><br/>
+                                            <t t-if="doc.x_owner_id.phone">
+                                                <span style="color:#888;">Tel. </span><span t-field="doc.x_owner_id.phone"/><br/>
+                                            </t>
+                                            <t t-if="doc.x_owner_id.email">
+                                                <span style="color:#888;">Email </span><span style="font-size:10px;"><span t-field="doc.x_owner_id.email"/></span>
+                                            </t>
+                                        </div>
+                                    </td>
+                                    <!-- Datos técnicos -->
+                                    <td style="width:52%;vertical-align:top;">
+                                        <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;font-weight:700;color:#2a3f54;border-bottom:2px solid #2a3f54;padding-bottom:3px;margin-bottom:7px;">
+                                            Datos técnicos
+                                        </div>
+                                        <table style="width:100%;font-size:11px;border-collapse:collapse;">
+                                            <t t-if="doc.x_vin">
+                                                <tr>
+                                                    <td style="color:#888;padding:2px 10px 2px 0;width:40%;">VIN</td>
+                                                    <td style="font-weight:600;padding:2px 0;"><span t-field="doc.x_vin"/></td>
+                                                </tr>
+                                            </t>
+                                            <t t-if="doc.x_fuel_type">
+                                                <tr>
+                                                    <td style="color:#888;padding:2px 10px 2px 0;">Combustible</td>
+                                                    <td style="padding:2px 0;"><span t-field="doc.x_fuel_type"/></td>
+                                                </tr>
+                                            </t>
+                                            <t t-if="doc.color">
+                                                <tr>
+                                                    <td style="color:#888;padding:2px 10px 2px 0;">Color</td>
+                                                    <td style="padding:2px 0;"><span t-field="doc.color"/></td>
+                                                </tr>
+                                            </t>
+                                            <tr>
+                                                <td style="color:#888;padding:2px 10px 2px 0;">Kilometraje</td>
+                                                <td style="padding:2px 0;font-weight:700;"><span t-field="doc.x_mileage"/> km</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
 
-                            <!-- ── HISTORIAL DE REPARACIONES ────────────── -->
-                            <div style="margin-top:20px;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#2a3f54;font-weight:bold;border-bottom:2px solid #2a3f54;padding-bottom:3px;margin-bottom:0;">
+                            <!-- Observaciones del vehículo -->
+                            <t t-if="doc.x_note">
+                                <div style="margin-bottom:16px;padding:8px 12px;background:#f8f9fa;border-left:3px solid #2a3f54;font-size:11px;border-radius:0 3px 3px 0;">
+                                    <strong style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#2a3f54;">Observaciones</strong><br/>
+                                    <span t-field="doc.x_note"/>
+                                </div>
+                            </t>
+
+                            <!-- ══ HISTORIAL DE REPARACIONES ════════════════════ -->
+                            <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;color:#2a3f54;border-bottom:2px solid #2a3f54;padding-bottom:4px;margin-bottom:0;">
                                 Historial de reparaciones
                             </div>
                             <t t-if="doc.x_repair_ids">
-                                <table class="table table-sm" style="border:1px solid #dee2e6;border-top:none;font-size:11px;">
-                                    <thead style="background:#f8f9fa;">
-                                        <tr>
-                                            <th>Referencia</th>
-                                            <th>Fecha entrada</th>
-                                            <th>Mecánico</th>
-                                            <th>Estado</th>
-                                            <th class="text-end">Total</th>
+                                <table style="width:100%;border-collapse:collapse;font-size:11px;">
+                                    <thead>
+                                        <tr style="background:#edf0f2;">
+                                            <th style="padding:6px 8px;text-align:left;font-size:10px;color:#2a3f54;font-weight:600;border-bottom:1px solid #c8d0d8;">Referencia</th>
+                                            <th style="padding:6px 8px;text-align:left;font-size:10px;color:#2a3f54;font-weight:600;border-bottom:1px solid #c8d0d8;">Fecha entrada</th>
+                                            <th style="padding:6px 8px;text-align:left;font-size:10px;color:#2a3f54;font-weight:600;border-bottom:1px solid #c8d0d8;">Mecánico</th>
+                                            <th style="padding:6px 8px;text-align:left;font-size:10px;color:#2a3f54;font-weight:600;border-bottom:1px solid #c8d0d8;">Estado</th>
+                                            <th style="padding:6px 8px;text-align:right;font-size:10px;color:#2a3f54;font-weight:600;border-bottom:1px solid #c8d0d8;">Total</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <t t-foreach="doc.x_repair_ids" t-as="repair">
-                                            <tr>
-                                                <td><strong><span t-field="repair.name"/></strong></td>
-                                                <td><span t-field="repair.x_entry_date"/></td>
-                                                <td><span t-field="repair.x_mechanic_id.name"/></td>
-                                                <td><span t-field="repair.state"/></td>
-                                                <td class="text-end">
+                                            <tr style="border-bottom:1px solid #f0f0f0;">
+                                                <td style="padding:6px 8px;font-weight:600;"><span t-field="repair.name"/></td>
+                                                <td style="padding:6px 8px;"><span t-field="repair.x_entry_date"/></td>
+                                                <td style="padding:6px 8px;color:#555;"><span t-field="repair.x_mechanic_id.name"/></td>
+                                                <td style="padding:6px 8px;color:#555;"><span t-field="repair.state"/></td>
+                                                <td style="padding:6px 8px;text-align:right;font-weight:600;">
                                                     <span t-field="repair.x_total_amount"
                                                           t-options='{"widget":"monetary","display_currency":doc.env.company.currency_id}'/>
                                                 </td>
                                             </tr>
                                         </t>
                                     </tbody>
-                                    <tfoot style="background:#f8f9fa;font-weight:bold;border-top:2px solid #2a3f54;">
-                                        <tr>
-                                            <td colspan="4" class="text-end" style="color:#555;">Total acumulado:</td>
-                                            <td class="text-end">
+                                    <tfoot>
+                                        <tr style="background:#2a3f54;">
+                                            <td colspan="4" style="padding:7px 12px;text-align:right;color:#fff;font-weight:700;font-size:11px;">
+                                                Total acumulado
+                                            </td>
+                                            <td style="padding:7px 12px;text-align:right;color:#fff;font-weight:700;font-size:13px;">
                                                 <t t-set="total_rep" t-value="sum(doc.x_repair_ids.mapped('x_total_amount'))"/>
                                                 <t t-esc="'%.2f €' % total_rep"/>
                                             </td>
@@ -128,44 +169,38 @@
                                 </table>
                             </t>
                             <t t-else="">
-                                <div style="border:1px solid #dee2e6;border-top:none;padding:10px;font-size:12px;color:#aaa;">
+                                <div style="padding:10px 12px;font-size:11px;color:#aaa;border:1px solid #dee2e6;border-top:none;">
                                     No hay reparaciones registradas para este vehículo.
                                 </div>
                             </t>
 
-                            <!-- ── HISTORIAL GENERAL ─────────────────────── -->
-                            <div style="margin-top:20px;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#2a3f54;font-weight:bold;border-bottom:2px solid #2a3f54;padding-bottom:3px;margin-bottom:0;">
-                                Historial de eventos
-                            </div>
+                            <!-- ══ HISTORIAL DE EVENTOS ══════════════════════════ -->
                             <t t-if="doc.x_history_ids">
-                                <table class="table table-sm" style="border:1px solid #dee2e6;border-top:none;font-size:11px;">
-                                    <thead style="background:#f8f9fa;">
-                                        <tr>
-                                            <th>Fecha</th>
-                                            <th>Tipo</th>
-                                            <th>Descripción</th>
-                                            <th class="text-end">Km.</th>
+                                <div style="margin-top:20px;font-size:9px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;color:#2a3f54;border-bottom:2px solid #2a3f54;padding-bottom:4px;margin-bottom:0;">
+                                    Historial de eventos
+                                </div>
+                                <table style="width:100%;border-collapse:collapse;font-size:11px;">
+                                    <thead>
+                                        <tr style="background:#edf0f2;">
+                                            <th style="padding:6px 8px;text-align:left;font-size:10px;color:#2a3f54;font-weight:600;border-bottom:1px solid #c8d0d8;">Fecha</th>
+                                            <th style="padding:6px 8px;text-align:left;font-size:10px;color:#2a3f54;font-weight:600;border-bottom:1px solid #c8d0d8;">Tipo</th>
+                                            <th style="padding:6px 8px;text-align:left;font-size:10px;color:#2a3f54;font-weight:600;border-bottom:1px solid #c8d0d8;">Descripción</th>
+                                            <th style="padding:6px 8px;text-align:right;font-size:10px;color:#2a3f54;font-weight:600;border-bottom:1px solid #c8d0d8;">Km.</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <t t-foreach="doc.x_history_ids" t-as="h">
-                                            <tr>
-                                                <td><span t-field="h.date"/></td>
-                                                <td><span t-field="h.x_event_type"/></td>
-                                                <td><span t-field="h.description"/></td>
-                                                <td class="text-end"><span t-field="h.x_mileage"/> km</td>
+                                            <tr style="border-bottom:1px solid #f0f0f0;">
+                                                <td style="padding:6px 8px;"><span t-field="h.date"/></td>
+                                                <td style="padding:6px 8px;color:#555;"><span t-field="h.x_event_type"/></td>
+                                                <td style="padding:6px 8px;"><span t-field="h.description"/></td>
+                                                <td style="padding:6px 8px;text-align:right;font-weight:600;"><span t-field="h.x_mileage"/> km</td>
                                             </tr>
                                         </t>
                                     </tbody>
                                 </table>
                             </t>
-                            <t t-else="">
-                                <div style="border:1px solid #dee2e6;border-top:none;padding:10px;font-size:12px;color:#aaa;">
-                                    No hay eventos adicionales registrados.
-                                </div>
-                            </t>
 
-                            <div class="oe_structure"/>
                         </div>
                     </t>
                 </t>

@@ -1,6 +1,11 @@
 import re
-from odoo import models, fields, api
+import base64
+import logging
+from datetime import datetime
+from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
+
+_logger = logging.getLogger(__name__)
 
 
 class WorkshopVehicle(models.Model):
@@ -36,28 +41,26 @@ class WorkshopVehicle(models.Model):
     x_owner_id = fields.Many2one("res.partner", string="Propietario")
     x_note = fields.Text(string="Observaciones")
 
-    # relaciones añadidas para el reporte en pdf y dependencias
     x_repair_ids = fields.One2many("workshop.repair", "x_vehicle_id", string="Reparaciones")
     x_history_ids = fields.One2many("workshop.vehicle.history", "x_vehicle_id", string="Historial")
     x_appointment_ids = fields.One2many("workshop.appointment", "x_vehicle_id", string="Citas")
 
-    # campos para que funcionen los botones inteligentes de arriba
     x_appointment_count = fields.Integer(string="Citas", compute='_compute_appointment_count')
     x_repair_count = fields.Integer(string="Reparaciones", compute='_compute_repair_count')
 
-    # cuenta cuantas citas tiene este coche para el boton de arriba
+    # Cuenta el número de citas asociadas al vehículo
     @api.depends('x_appointment_ids')
     def _compute_appointment_count(self):
         for record in self:
             record.x_appointment_count = len(record.x_appointment_ids)
 
-    # lo mismo pero para contar las reparaciones
+    # Cuenta el número de reparaciones asociadas al vehículo
     @api.depends('x_repair_ids')
     def _compute_repair_count(self):
         for record in self:
             record.x_repair_count = len(record.x_repair_ids)
 
-    # abre la lista de citas cuando pulsas el boton
+    # Abre la lista de citas filtrada por este vehículo
     def action_view_appointments(self):
         self.ensure_one()
         return {
@@ -69,7 +72,7 @@ class WorkshopVehicle(models.Model):
             'context': {'default_vehicle_id': self.id, 'default_partner_id': self.x_owner_id.id},
         }
 
-    # abre la lista de reparaciones del coche
+    # Abre la lista de reparaciones filtrada por este vehículo
     def action_view_repairs(self):
         self.ensure_one()
         return {
@@ -81,6 +84,7 @@ class WorkshopVehicle(models.Model):
             'context': {'default_vehicle_id': self.id, 'default_partner_id': self.x_owner_id.id},
         }
 
+    # Valida el formato de matrícula española: 4 dígitos + guión + 3 letras (ej: 1234-BCF)
     @api.constrains('x_license_plate')
     def _check_license_plate(self):
         for rec in self:
@@ -91,24 +95,146 @@ class WorkshopVehicle(models.Model):
                         "La matrícula debe tener el formato español: 4 dígitos + guión + 3 letras (ej: 1234-BCF)."
                     )
 
+    # Valida que el año del vehículo sea un número entre 1900 y el año actual + 1
     @api.constrains('x_year')
     def _check_year(self):
         for rec in self:
             if rec.x_year:
                 try:
                     y = int(rec.x_year)
-                    if y < 1900 or y > 2026:
-                        raise ValidationError("El año del vehículo debe estar entre 1900 y 2026.")
+                    max_year = datetime.now().year + 1
+                    if y < 1900 or y > max_year:
+                        raise ValidationError(f"El año del vehículo debe estar entre 1900 y {max_year}.")
                 except ValueError:
                     raise ValidationError("El año debe ser un número válido (ej: 2020).")
 
+    # Valida que el kilometraje del vehículo no sea negativo
     @api.constrains('x_mileage')
     def _check_mileage(self):
         for rec in self:
             if rec.x_mileage < 0:
                 raise ValidationError("El kilometraje no puede ser negativo.")
 
-    # esto intenta bajar los modelos de internet si no hay ninguno al elegir marca
+    # Busca foto real del vehículo en Wikimedia Commons (API pública); devuelve base64 o False
+    @staticmethod
+    def _fetch_image_wikimedia(brand, model_name, year=None):
+        try:
+            import requests
+            API = "https://commons.wikimedia.org/w/api.php"
+            HEADERS = {"User-Agent": "TallerManagementOdoo/1.0 (educational project)"}
+
+            # Búsqueda 1: marca + modelo + año (más específica)
+            # Búsqueda 2: solo marca + modelo (más amplia como fallback)
+            queries = [
+                f"{brand} {model_name} {year}" if year else f"{brand} {model_name}",
+                f"{brand} {model_name}",
+            ]
+            seen_queries = set()
+
+            for q in queries:
+                if q in seen_queries:
+                    continue
+                seen_queries.add(q)
+
+                try:
+                    r = requests.get(API, params={
+                        "action": "query", "list": "search",
+                        "srsearch": q, "srnamespace": "6",
+                        "format": "json", "srlimit": "8",
+                    }, timeout=6, headers=HEADERS)
+                    results = r.json().get("query", {}).get("search", [])
+                except Exception:
+                    continue
+
+                for result in results:
+                    file_title = result.get("title", "")
+                    # Descartar logos, iconos y SVGs por nombre de archivo
+                    low = file_title.lower()
+                    if any(w in low for w in ("logo", "icon", "badge", "emblem",
+                                              "symbol", "svg", "flag", "coat")):
+                        continue
+
+                    try:
+                        r2 = requests.get(API, params={
+                            "action": "query", "titles": file_title,
+                            "prop": "imageinfo",
+                            "iiprop": "url|size|mediatype|mime",
+                            "iiurlwidth": "800",
+                            "format": "json",
+                        }, timeout=6, headers=HEADERS)
+                        pages = r2.json().get("query", {}).get("pages", {})
+                    except Exception:
+                        continue
+
+                    for page in pages.values():
+                        for info in page.get("imageinfo", []):
+                            mime = info.get("mime", "")
+                            # Solo fotos JPEG o PNG (no SVG, no GIF, no TIFF gigantes)
+                            if mime not in ("image/jpeg", "image/png"):
+                                continue
+                            w = info.get("width", 0)
+                            h = info.get("height", 0)
+                            # Descartar imágenes demasiado pequeñas o en vertical extremo
+                            if w < 300 or h < 150 or (h > 0 and w / h < 0.8):
+                                continue
+                            img_url = info.get("thumburl") or info.get("url")
+                            if not img_url:
+                                continue
+                            try:
+                                img_r = requests.get(img_url, timeout=10, headers=HEADERS)
+                                if img_r.status_code == 200:
+                                    ct = img_r.headers.get("content-type", "")
+                                    if "image/" in ct and "svg" not in ct:
+                                        _logger.info(
+                                            "Foto obtenida de Wikimedia para %s %s: %s",
+                                            brand, model_name, file_title,
+                                        )
+                                        return base64.b64encode(img_r.content)
+                            except Exception:
+                                continue
+        except Exception as e:
+            _logger.warning("_fetch_image_wikimedia falló: %s", e)
+        return False
+
+    # Intenta obtener la foto real del vehículo desde Wikimedia Commons al pulsar el botón
+    def action_fetch_vehicle_image(self):
+        self.ensure_one()
+        if not self.x_brand_id or not self.x_model_id:
+            raise UserError(_("Indica la marca y el modelo antes de buscar la foto."))
+
+        img = self._fetch_image_wikimedia(
+            self.x_brand_id.name,
+            self.x_model_id.name,
+            self.x_year or None,
+        )
+        if img:
+            self.image_1920 = img
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("Foto encontrada"),
+                    "message": _("Se ha descargado una foto de Wikimedia Commons."),
+                    "type": "success",
+                    "sticky": False,
+                },
+            }
+        else:
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("Sin resultado"),
+                    "message": _(
+                        "No se encontró una foto adecuada en Wikimedia Commons "
+                        "para %s %s. Puedes subir una foto manualmente."
+                    ) % (self.x_brand_id.name, self.x_model_id.name),
+                    "type": "warning",
+                    "sticky": False,
+                },
+            }
+
+    # Carga los modelos de la marca desde la API si la marca no tiene ninguno registrado
     @api.onchange('x_brand_id')
     def _onchange_brand_id(self):
         if self.x_brand_id and self.x_brand_id.x_model_count == 0:

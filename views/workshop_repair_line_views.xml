@@ -23,42 +23,38 @@
             <form string="Línea de reparación">
                 <sheet>
 
-                    <separator string="Información del trabajo"/>
+                    <separator string="Artículo y tipo"/>
                     <group>
                         <group>
-                            <field name="x_line_type"/>
-                            <field name="x_product_id" placeholder="Buscar recambio o servicio…"/>
+                            <field name="x_line_type" widget="radio" options="{'horizontal': true}"/>
+                            <field name="x_product_id" placeholder="Buscar recambio o servicio en el catálogo…" options="{'no_open': True}"/>
                         </group>
-
-                        <group>
-                            <field name="description" placeholder="Ej: Cambio de aceite y filtro"/>
-                        </group>
-                    </group>
-                    <separator string="Datos económicos"/>
-                    <group>
                         <group>
                             <field name="x_quantity"/>
                             <field name="x_price_unit"/>
-                        </group>
-
-                        <group>
                             <field name="x_subtotal" readonly="1"/>
                         </group>
                     </group>
-                    <separator string="Mano de obra"/>
-                    <group>
-                        <group>
-                            <field name="x_mechanic_id"/>
-                        </group>
 
+                    <separator string="Descripción del trabajo / recambio"/>
+                    <field name="description"
+                           placeholder="Ej: Cambio de aceite 5W30 + filtro. Revisión niveles. Próximo cambio a los 15.000 km."
+                           nolabel="1"/>
+
+                    <separator string="Mano de obra" invisible="x_line_type != 'labor'"/>
+                    <group invisible="x_line_type != 'labor'">
+                        <group>
+                            <field name="x_mechanic_id" placeholder="Mecánico asignado…"/>
+                        </group>
                         <group>
                             <field name="x_hours" placeholder="Ej: 1.5"/>
                         </group>
                     </group>
-                    <separator string="Observaciones"/>
-                    <group>
-                        <field name="x_note" placeholder="Ej: Tornillos muy oxidados, revisar en próxima visita"/>
-                    </group>
+
+                    <separator string="Observaciones internas"/>
+                    <field name="x_note"
+                           placeholder="Ej: Tornillos muy oxidados, revisar en próxima visita."
+                           nolabel="1"/>
 
                 </sheet>
             </form>

@@ -5,7 +5,7 @@
             <field name="name">wizard.taller.access.form</field>
             <field name="model">wizard.taller.access</field>
             <field name="arch" type="xml">
-                <form string="Acceso Controlado al Taller" class="o_hr_attendance_kiosk_mode">
+                <form string="Registro de Fichaje" class="o_hr_attendance_kiosk_mode">
                     <div class="text-center p-3">
                         <field name="x_is_checked_in" invisible="1"/>
                         <field name="x_employee_id" invisible="1"/>
@@ -36,24 +36,19 @@
                         </div>
 
                         <div class="d-grid gap-2 col-lg-10 mx-auto">
-                            <!-- Boton Principal para Entrar -->
-                            <button name="action_fichar_y_entrar" type="object" 
-                                    string="Fichar Entrada y Acceder" 
-                                    class="btn btn-primary py-2 rounded fw-bold shadow-sm" 
+                            <button name="action_fichar_y_entrar" type="object"
+                                    string="Fichar Entrada y Acceder"
+                                    class="btn btn-primary py-2 rounded fw-bold shadow-sm"
                                     invisible="x_is_checked_in"
                                     icon="fa-play"/>
-                                    
-                            <!-- Boton para ir al taller si ya esta fichado -->
-                            <button name="action_fichar_y_entrar" type="object" 
-                                    string="Ir al Taller" 
-                                    class="btn btn-success py-2 rounded fw-bold shadow-sm" 
+                            <button name="action_fichar_y_entrar" type="object"
+                                    string="Ir al Taller"
+                                    class="btn btn-success py-2 rounded fw-bold shadow-sm"
                                     invisible="not x_is_checked_in"
                                     icon="fa-arrow-right"/>
-                                    
-                            <!-- Boton de Salida -->
-                            <button name="action_fichar_salida" type="object" 
-                                    string="Fichar Salida" 
-                                    class="btn btn-outline-danger py-2 rounded fw-bold" 
+                            <button name="action_fichar_salida" type="object"
+                                    string="Fichar Salida"
+                                    class="btn btn-outline-danger py-2 rounded fw-bold"
                                     invisible="not x_is_checked_in"
                                     icon="fa-stop"/>
                         </div>

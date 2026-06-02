@@ -1,30 +1,29 @@
-from odoo import models,fields,api
+from odoo import models, fields, api
+
 
 class ResPartner(models.Model):
-    _inherit= 'res.partner'
+    _inherit = 'res.partner'
 
-    x_is_workshop_customer=fields.Boolean(string="Cliente de taller")
-    # enlaza con sus coches y reparaciones
-    x_vehicle_ids = fields.One2many(comodel_name="workshop.vehicle", inverse_name="x_owner_id", string="Coches")
+    x_is_workshop_customer = fields.Boolean(string="Cliente de taller")
+    x_vehicle_ids = fields.One2many(comodel_name="workshop.vehicle", inverse_name="x_owner_id", string="Vehículos")
     x_repair_ids = fields.One2many(comodel_name="workshop.repair", inverse_name="x_partner_id", string="Reparaciones")
-    
     x_repair_count = fields.Integer(string='Nº Reparaciones', compute='_compute_x_repair_count')
     x_vehicle_count = fields.Integer(string="Vehículos", compute='_compute_x_vehicle_count')
     x_note = fields.Text(string="Observaciones")
 
-    # suma cuantas reparaciones tiene hechas el cliente
+    # Cuenta el número de reparaciones asociadas al cliente
     @api.depends('x_repair_ids')
     def _compute_x_repair_count(self):
         for partner in self:
             partner.x_repair_count = len(partner.x_repair_ids)
 
-    # suma cuantos coches tiene el cliente en el taller
+    # Cuenta el número de vehículos asociados al cliente
     @api.depends('x_vehicle_ids')
     def _compute_x_vehicle_count(self):
         for partner in self:
             partner.x_vehicle_count = len(partner.x_vehicle_ids)
 
-    # abre la lista de coches del cliente
+    # Abre la lista de vehículos filtrada por este cliente
     def action_view_vehicles(self):
         self.ensure_one()
         return {
@@ -35,7 +34,8 @@ class ResPartner(models.Model):
             'domain': [('x_owner_id', '=', self.id)],
             'context': {'default_x_owner_id': self.id},
         }
-    # abre la lista de reparaciones del cliente
+
+    # Abre la lista de reparaciones filtrada por este cliente
     def action_view_repairs(self):
         self.ensure_one()
         return {

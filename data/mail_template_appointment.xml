@@ -2,7 +2,6 @@
 <odoo>
     <data>
 
-        <!-- este es el correo para avisar de la cita -->
         <record id="mail_template_appointment_reminder" model="mail.template">
             <field name="name">Taller: Recordatorio de Cita</field>
             <field name="model_id" ref="taller_management.model_workshop_appointment"/>

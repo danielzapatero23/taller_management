@@ -34,7 +34,7 @@
 
         <!-- Menús Principales -->
         <menuitem id="menu_workshop_vehicle"
-                  name="Vehiculos"
+                  name="Vehículos"
                   parent="menu_workshop_vehicle_root"
                   action="action_workshop_vehicle"
                   sequence="20"/>
