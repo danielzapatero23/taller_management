@@ -343,13 +343,14 @@ class WorkshopRepair(models.Model):
             self.x_line_ids.filtered(lambda l: l.x_line_type == 'part' and l.x_product_id)
             .mapped('x_product_id.seller_ids')[:1].partner_id
         )
+        if not partner:
+            raise UserError(_("Ningún recambio tiene proveedor configurado. Añade un proveedor al producto antes de crear el pedido de compra."))
 
         po_vals = {
+            'partner_id': partner.id,
             'origin': self.name,
             'order_line': po_line_vals,
         }
-        if partner:
-            po_vals['partner_id'] = partner.id
 
         po = self.env['purchase.order'].create(po_vals)
         self.message_post(
