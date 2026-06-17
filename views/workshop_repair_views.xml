@@ -37,6 +37,9 @@
                         <!-- Factura -->
                         <button name="action_create_invoice" type="object" string="Crear Factura"
                                 class="btn-primary" invisible="state != 'done' or x_invoice_id"/>
+                        <button name="%(taller_management.action_report_workshop_factura)d" type="action"
+                                string="Imprimir Factura" class="btn-secondary" icon="fa-file-text-o"
+                                invisible="not x_invoice_id"/>
 
                         <!-- Flujo principal -->
                         <button name="action_diagnosis" type="object" string="Iniciar Diagnóstico"
@@ -59,9 +62,9 @@
                                 class="oe_highlight" invisible="state != 'done'"/>
 
                         <!-- Compras -->
-                        <button name="action_create_purchase_order" type="object"
+                        <!-- <button name="action_create_purchase_order" type="object"
                                 string="Crear Pedido de Compra" class="btn-secondary" icon="fa-shopping-cart"
-                                invisible="state != 'waiting_parts'"/>
+                                invisible="state != 'waiting_parts'"/> -->
 
                         <!-- Cancelar / Borrador -->
                         <button name="action_draft" type="object" string="Volver a Borrador"

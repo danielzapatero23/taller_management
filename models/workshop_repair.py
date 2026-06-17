@@ -1,7 +1,10 @@
 import base64
+import logging
 from odoo import models, fields, api, _
 from markupsafe import Markup
 from odoo.exceptions import UserError, ValidationError
+
+_logger = logging.getLogger(__name__)
 
 
 class WorkshopRepair(models.Model):
@@ -52,6 +55,7 @@ class WorkshopRepair(models.Model):
         comodel_name="workshop.appointment",
         string="Cita de origen",
         readonly=True,
+        ondelete='set null',
     )
     x_entry_date = fields.Date(string="Fecha de entrada", tracking=True)
     x_expected_delivery_date = fields.Date(string="Fecha de entrega prevista")
@@ -152,8 +156,11 @@ class WorkshopRepair(models.Model):
         compute="_compute_total_amount",
         store=True,
     )
-    x_invoice_id = fields.Many2one("account.move", string="Factura")
+    x_invoice_id = fields.Many2one("account.move", string="Factura", ondelete='set null')
     x_note = fields.Text(string="Observaciones internas")
+    x_tax_rate = fields.Float(string="IVA (%)", default=21.0)
+    x_tax_amount = fields.Float(string="IVA", compute="_compute_total_amount", store=True)
+    x_total_with_tax = fields.Float(string="Total con IVA", compute="_compute_total_amount", store=True)
 
     # Rellena el km. de entrada y el propietario automáticamente al seleccionar vehículo
     @api.onchange('x_vehicle_id')
@@ -172,12 +179,14 @@ class WorkshopRepair(models.Model):
         return super().create(vals_list)
 
     # Calcula el total de la orden separando subtotales de mano de obra y recambios
-    @api.depends('x_line_ids.x_subtotal', 'x_line_ids.x_line_type')
+    @api.depends('x_line_ids.x_subtotal', 'x_line_ids.x_line_type', 'x_tax_rate')
     def _compute_total_amount(self):
         for record in self:
             record.x_labor_total = sum(l.x_subtotal for l in record.x_line_ids if l.x_line_type == 'labor')
             record.x_parts_total = sum(l.x_subtotal for l in record.x_line_ids if l.x_line_type == 'part')
             record.x_total_amount = record.x_labor_total + record.x_parts_total
+            record.x_tax_amount = round(record.x_total_amount * record.x_tax_rate / 100, 2)
+            record.x_total_with_tax = round(record.x_total_amount + record.x_tax_amount, 2)
 
     # Valida que el kilometraje de entrada no sea negativo
     @api.constrains('x_mileage_in')
@@ -252,6 +261,7 @@ class WorkshopRepair(models.Model):
                         attachment_ids=[attachment.id],
                         message_type='email',
                         subtype_xmlid='mail.mt_comment',
+                        email_layout_xmlid='mail.mail_notification_light',
                     )
 
     # Aprueba el presupuesto, actualiza el estado a en reparación y notifica al cliente por email
@@ -273,6 +283,7 @@ class WorkshopRepair(models.Model):
                     partner_ids=[rec.x_partner_id.id],
                     message_type='email',
                     subtype_xmlid='mail.mt_comment',
+                    email_layout_xmlid='mail.mail_notification_light',
                 )
         self.write({'state': 'in_progress'})
 
@@ -312,62 +323,6 @@ class WorkshopRepair(models.Model):
 
         self.write({'state': 'waiting_parts'})
 
-    # Crea un pedido de compra con los recambios definidos en la reparación
-    def action_create_purchase_order(self):
-        self.ensure_one()
-        if 'purchase.order' not in self.env:
-            raise UserError(_("El módulo de compras no está instalado."))
-
-        part_lines = self.x_line_ids.filtered(
-            lambda l: l.x_line_type == 'part' and l.x_product_id
-        )
-        if not part_lines:
-            raise UserError(_("No hay recambios definidos en esta orden de reparación."))
-
-        po_line_vals = []
-        for line in part_lines:
-            seller = line.x_product_id.seller_ids[:1]
-            uom = (
-                line.x_product_id.uom_po_id
-                or line.x_product_id.uom_id
-            )
-            po_line_vals.append((0, 0, {
-                'product_id': line.x_product_id.id,
-                'name': line.description or line.x_product_id.name,
-                'product_qty': line.x_quantity,
-                'price_unit': seller.price if seller else line.x_product_id.standard_price,
-                'product_uom': uom.id if uom else False,
-            }))
-
-        partner = (
-            self.x_line_ids.filtered(lambda l: l.x_line_type == 'part' and l.x_product_id)
-            .mapped('x_product_id.seller_ids')[:1].partner_id
-        )
-        if not partner:
-            raise UserError(_("Ningún recambio tiene proveedor configurado. Añade un proveedor al producto antes de crear el pedido de compra."))
-
-        po_vals = {
-            'partner_id': partner.id,
-            'origin': self.name,
-            'order_line': po_line_vals,
-        }
-
-        po = self.env['purchase.order'].create(po_vals)
-        self.message_post(
-            body=Markup(_(
-                "Pedido de compra <b>%s</b> creado con los recambios de esta reparación."
-            )) % po.name,
-            message_type='comment',
-            subtype_xmlid='mail.mt_note',
-        )
-        return {
-            'type': 'ir.actions.act_window',
-            'name': _('Pedido de Compra'),
-            'res_model': 'purchase.order',
-            'res_id': po.id,
-            'view_mode': 'form',
-        }
-
     # Inicia la reparación y avisa en el chatter si hay recambios con stock insuficiente
     def action_in_progress(self):
         self.message_post(body=Markup("Reparación iniciada y <b>En Progreso</b>"))
@@ -398,6 +353,7 @@ class WorkshopRepair(models.Model):
                     partner_ids=[record.x_partner_id.id],
                     message_type='email',
                     subtype_xmlid='mail.mt_comment',
+                    email_layout_xmlid='mail.mail_notification_light',
                 )
 
     # Registra la entrega del vehículo, actualiza su km. y crea el evento de historial
@@ -510,6 +466,7 @@ class WorkshopRepair(models.Model):
             attachment_ids=[attachment.id],
             message_type='email',
             subtype_xmlid='mail.mt_comment',
+            email_layout_xmlid='mail.mail_notification_light',
         )
         return {'type': 'ir.actions.client', 'tag': 'display_notification',
                 'params': {'title': _('Resguardo enviado'), 'type': 'success',
@@ -590,16 +547,15 @@ class WorkshopRepair(models.Model):
             buf = io.BytesIO()
             img.save(buf, format='JPEG', quality=85)
             return base64.b64encode(buf.getvalue())
-        except Exception:
+        except Exception as e:
+            _logger.debug("_make_vehicle_image falló: %s", e)
             return False
 
     # Regenera todos los datos de demo: limpia lo anterior y crea datos realistas con fotos
     @api.model
     def _populate_workshop_demo_data(self):
-        import logging
         import requests
         from datetime import datetime, timedelta
-        _logger = logging.getLogger(__name__)
 
         def fetch_image(url):
             try:
@@ -653,16 +609,16 @@ class WorkshopRepair(models.Model):
 
         # ── 1. CLIENTES ───────────────────────────────────────────────────────
         clientes_data = [
-            ('María García López',       '612345678', 'maria.garcia@correo.es'),
-            ('José Martínez Ruiz',       '623456789', 'jose.martinez@correo.es'),
-            ('Ana López García',         '634567890', 'ana.lopez@correo.es'),
-            ('Pedro Sánchez Díaz',       '645678901', 'pedro.sanchez@correo.es'),
-            ('Carmen Fernández Torres',  '656789012', 'carmen.fernandez@correo.es'),
-            ('Miguel González Moreno',   '667890123', 'miguel.gonzalez@correo.es'),
-            ('Laura Rodríguez Jiménez',  '678901234', 'laura.rodriguez@correo.es'),
-            ('Antonio Hernández Castro', '689012345', 'antonio.hernandez@correo.es'),
-            ('Isabel Gómez Vargas',      '690123456', 'isabel.gomez@correo.es'),
-            ('David Muñoz Blanco',       '601234567', 'david.munoz@correo.es'),
+            ('María García López',       '600000001', 'maria.garcia@example.com'),
+            ('José Martínez Ruiz',       '600000002', 'jose.martinez@example.com'),
+            ('Ana López García',         '600000003', 'ana.lopez@example.com'),
+            ('Pedro Sánchez Díaz',       '600000004', 'pedro.sanchez@example.com'),
+            ('Carmen Fernández Torres',  '600000005', 'carmen.fernandez@example.com'),
+            ('Miguel González Moreno',   '600000006', 'miguel.gonzalez@example.com'),
+            ('Laura Rodríguez Jiménez',  '600000007', 'laura.rodriguez@example.com'),
+            ('Antonio Hernández Castro', '600000008', 'antonio.hernandez@example.com'),
+            ('Isabel Gómez Vargas',      '600000009', 'isabel.gomez@example.com'),
+            ('David Muñoz Blanco',       '600000010', 'david.munoz@example.com'),
         ]
         partners = []
         for name, phone, email in clientes_data:

@@ -162,7 +162,7 @@
                                             </td>
                                             <td style="padding:7px 12px;text-align:right;color:#fff;font-weight:700;font-size:13px;">
                                                 <t t-set="total_rep" t-value="sum(doc.x_repair_ids.mapped('x_total_amount'))"/>
-                                                <t t-esc="'%.2f €' % total_rep"/>
+                                                <t t-out="'%.2f €' % total_rep"/>
                                             </td>
                                         </tr>
                                     </tfoot>

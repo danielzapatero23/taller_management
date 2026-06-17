@@ -202,7 +202,11 @@ class WorkshopAppointment(models.Model):
         for appointment in appointments:
             try:
                 if template and appointment.x_partner_id.email:
-                    template.send_mail(appointment.id, force_send=True)
+                    template.send_mail(
+                        appointment.id,
+                        force_send=True,
+                        email_layout_xmlid='mail.mail_notification_light',
+                    )
                     _logger.info(
                         "Recordatorio email enviado a %s para cita %s",
                         appointment.x_partner_id.email,
@@ -238,21 +242,24 @@ class WorkshopAppointment(models.Model):
     # Cron: cancela automáticamente las citas confirmadas cuya fecha de inicio ya ha pasado
     @api.model
     def _cron_close_expired(self):
-        now = fields.Datetime.now()
-        expired = self.search([
-            ('state', 'in', ['confirmed', 'new']),
-            ('x_date_appointment', '<', now),
-        ])
+        try:
+            now = fields.Datetime.now()
+            expired = self.search([
+                ('state', 'in', ['confirmed', 'new']),
+                ('x_date_appointment', '<', now),
+            ])
 
-        if expired:
-            expired.write({'state': 'cancelled'})
-            for appointment in expired:
-                appointment.message_post(
-                    body=Markup(_("Cita <b>cancelada automáticamente</b> por el sistema: la fecha ha pasado sin registrar asistencia del cliente.")),
-                    message_type='comment',
-                    subtype_xmlid='mail.mt_note',
+            if expired:
+                expired.write({'state': 'cancelled'})
+                for appointment in expired:
+                    appointment.message_post(
+                        body=Markup(_("Cita <b>cancelada automáticamente</b> por el sistema: la fecha ha pasado sin registrar asistencia del cliente.")),
+                        message_type='comment',
+                        subtype_xmlid='mail.mt_note',
+                    )
+                _logger.info(
+                    "Cron cierre expiradas: %d citas canceladas automáticamente.",
+                    len(expired),
                 )
-            _logger.info(
-                "Cron cierre expiradas: %d citas canceladas automáticamente.",
-                len(expired),
-            )
+        except Exception as e:
+            _logger.error("Error en cron _cron_close_expired: %s", e)

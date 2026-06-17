@@ -9,6 +9,7 @@
             <field name="email_from">{{ (object.env.company.email or '') }}</field>
             <field name="email_to">{{ object.x_partner_id.email }}</field>
             <field name="lang">{{ object.x_partner_id.lang }}</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
             <field name="body_html" type="html">
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;">
 
